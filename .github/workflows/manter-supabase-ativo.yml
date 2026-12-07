@@ -1,0 +1,34 @@
+# Mantém o Supabase (plano gratuito) ativo.
+# No plano Free, o projeto é pausado após ~7 dias sem uso. Esta tarefa faz
+# uma leitura simples e pública (escala PSE) duas vezes por dia, de graça.
+# Usa apenas a chave PÚBLICA (publishable), guardada nas "Variables" do repositório.
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 9,21 * * *" # 06:17 e 18:17 em Brasília
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Ler a escala PSE
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "Configure as variáveis SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY em Settings > Secrets and variables > Actions > Variables."; exit 1
+          fi
+          for i in 1 2 3; do
+            if curl -fsS "$SUPABASE_URL/rest/v1/escala_pse?select=valor&limit=1" -H "apikey: $SUPABASE_KEY"; then
+              echo; echo "Supabase respondeu."; exit 0
+            fi
+            sleep 20
+          done
+          echo "Supabase não respondeu. Verifique se o projeto foi pausado no painel."; exit 1
