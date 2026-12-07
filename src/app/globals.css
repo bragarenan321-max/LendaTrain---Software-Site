@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --color-preto: #000000;
+  --color-vermelho: #b4020e;
+  --color-vermelho-escuro: #8e010b;
+  --color-vermelho-texto: #ff4d57;
+  --color-cinza: #a6a6a6;
+  --color-cinza-escuro: #6b6b6b;
+  --color-superficie: #141414;
+  --color-cartao: #1a1a1a;
+  --color-linha: #222222;
+  --color-borda: #3a3a3a;
+  --color-sucesso: #4ade80;
+  --font-sans: var(--fonte-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-titulo: var(--fonte-anton), Impact, "Arial Narrow", sans-serif;
+}
+
+@layer base {
+  html {
+    background: #000;
+    color: #fff;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-preto font-sans text-white antialiased;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  ::placeholder {
+    color: #5c5c5c;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-vermelho-texto);
+    outline-offset: 2px;
+  }
+  /* Remove setas dos campos numéricos (os campos são grandes e digitados) */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@utility titulo {
+  @apply font-titulo font-normal uppercase italic;
+  letter-spacing: 0.01em;
+}
+
+@utility campo {
+  @apply w-full rounded-xl border-[1.5px] border-borda bg-preto px-3.5 text-white transition-colors outline-none focus:border-vermelho-texto;
+}
+
+@utility campo-admin {
+  @apply h-11 w-full rounded-lg border border-borda bg-preto px-3 text-[15px] text-white outline-none focus:border-vermelho-texto;
+}
+
+@utility rotulo {
+  @apply flex flex-col gap-1.5 text-[13px] text-cinza;
+}
+
+@utility botao {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility botao-primario {
+  @apply botao bg-vermelho text-white hover:bg-vermelho-escuro;
+}
+
+@utility botao-secundario {
+  @apply botao border border-borda bg-transparent text-white hover:border-cinza;
+}
+
+@utility botao-perigo {
+  @apply botao border border-vermelho/60 bg-transparent text-vermelho-texto hover:bg-vermelho/10;
+}
+
+@utility cartao-admin {
+  @apply rounded-xl border border-linha bg-superficie p-5;
+}

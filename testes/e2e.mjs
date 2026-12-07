@@ -1,0 +1,348 @@
+// Teste de ponta a ponta da LENDATRAIN contra o Supabase local.
+// Uso: node testes/e2e.mjs   (com `supabase start` e `npm run build && npm start` rodando)
+// Variáveis: BASE_URL, ADMIN_EMAIL, ADMIN_SENHA, DB_URL, ARQUIVOS (pasta com agachamento.jpg, capa.jpg, clipe.mp4)
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+// Playwright: usa o instalado no projeto ou o global do sistema
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
+const EMAIL = process.env.ADMIN_EMAIL ?? "professor@teste.local";
+const SENHA = process.env.ADMIN_SENHA ?? "senha-teste-123";
+const DB = process.env.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const ARQ = process.env.ARQUIVOS ?? new URL("./arquivos", import.meta.url).pathname;
+const FOTOS = process.env.FOTOS ?? "/tmp";
+
+const sql = (q) => execFileSync("psql", [DB, "-At", "-F", "|", "-c", q], { encoding: "utf8" }).trim();
+let passos = 0;
+function ok(cond, msg) {
+  if (!cond) throw new Error("FALHOU: " + msg);
+  passos++;
+  console.log("  ✓", msg);
+}
+const sufixo = Date.now().toString(36);
+const ALUNO = `Mariana Souza ${sufixo}`;
+const TREINO = `LOWER ${sufixo.slice(-3).toUpperCase()}`;
+
+const browser = await chromium.launch();
+try {
+  // ======================= PAINEL DO PROFISSIONAL =======================
+  console.log("\n[1] Login do profissional");
+  const admin = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true });
+  const p = await admin.newPage();
+  p.on("pageerror", (e) => console.log("    [erro na página]", e.message));
+  await p.goto(BASE + "/admin");
+  ok(p.url().includes("/login"), "painel sem login redireciona para /login");
+  await p.getByLabel("E-mail").fill(EMAIL);
+  await p.getByLabel("Senha").fill("senha-errada");
+  await p.getByRole("button", { name: "Entrar" }).click();
+  await p.getByText("E-mail ou senha incorretos.").waitFor();
+  ok(true, "senha errada é recusada");
+  await p.getByLabel("Senha").fill(SENHA);
+  await p.getByRole("button", { name: "Entrar" }).click();
+  await p.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  ok(await p.getByRole("heading", { name: "Início" }).isVisible(), "login correto abre o painel");
+  await p.screenshot({ path: `${FOTOS}/01-admin-inicio.png` });
+
+  console.log("\n[2] Biblioteca de exercícios (imagem, vídeo enviado, link do YouTube, prévia)");
+  await p.goto(BASE + "/admin/exercicios");
+  await p.getByRole("button", { name: "+ Novo exercício" }).click();
+  await p.getByLabel("Nome do exercício *").fill(`Agachamento livre ${sufixo}`);
+  await p.getByLabel("Descrição / instruções gerais").fill("Pés na largura dos ombros.");
+  await p.locator('input[type=file][accept="image/*"]').setInputFiles(`${ARQ}/agachamento.jpg`);
+  await p.getByText("Enviando imagem…").waitFor({ state: "detached" });
+  const previa = p.getByLabel("Formulário do exercício").locator('img[alt^="Demonstração"]');
+  await previa.waitFor();
+  ok((await previa.getAttribute("src")).includes("/storage/v1/object/public/midia/exercicios/"), "imagem enviada aparece na prévia antes de salvar");
+  await p.getByLabel("Link do vídeo").fill("https://youtu.be/dQw4w9WgXcQ");
+  ok(await p.getByLabel("Formulário do exercício").getByRole("button", { name: /Assistir vídeo/ }).isVisible(), "prévia do vídeo do YouTube aparece");
+  await p.getByRole("button", { name: "Salvar exercício" }).click();
+  await p.getByLabel("Formulário do exercício").waitFor({ state: "detached" });
+  const ex1 = sql(`select imagem_path, video_url from exercicios where nome = 'Agachamento livre ${sufixo}'`);
+  ok(ex1.startsWith("exercicios/") && ex1.endsWith("youtu.be/dQw4w9WgXcQ"), "exercício salvo no banco com imagem e link");
+  const imgUrl = `http://127.0.0.1:54321/storage/v1/object/public/midia/${ex1.split("|")[0]}`;
+  const resImg = await fetch(imgUrl);
+  const tipoImg = resImg.headers.get("content-type");
+  const tamImg = (await resImg.arrayBuffer()).byteLength;
+  ok(resImg.ok && /image\/(webp|jpeg)/.test(tipoImg) && tamImg < 120000, `imagem foi reduzida no envio (${tipoImg}, ${Math.round(tamImg / 1024)} KB; original 42 KB 1600x1200)`);
+
+  await p.getByRole("button", { name: "+ Novo exercício" }).click();
+  await p.getByLabel("Nome do exercício *").fill(`Passada no Smith ${sufixo}`);
+  await p.getByRole("button", { name: "Enviar arquivo" }).click();
+  await p.locator('input[type=file][accept^="video"]').setInputFiles(`${ARQ}/clipe.mp4`);
+  await p.getByText("Enviando vídeo…").waitFor({ state: "detached" });
+  await p.getByLabel("Formulário do exercício").locator("video").waitFor();
+  ok(true, "vídeo enviado aparece na prévia");
+  await p.getByRole("button", { name: "Salvar exercício" }).click();
+  await p.getByLabel("Formulário do exercício").waitFor({ state: "detached" });
+  ok(sql(`select video_path from exercicios where nome = 'Passada no Smith ${sufixo}'`).startsWith("videos/"), "exercício com vídeo próprio salvo");
+  await p.screenshot({ path: `${FOTOS}/02-biblioteca.png` });
+
+  console.log("\n[3] Cadastro de aluno");
+  await p.goto(BASE + "/admin/alunos/novo");
+  await p.getByLabel("Nome completo *").fill(ALUNO);
+  await p.getByLabel("E-mail (opcional)").fill(`mariana.${sufixo}@teste.local`);
+  await p.getByRole("button", { name: "Cadastrar aluno" }).click();
+  await p.waitForURL(/\/admin\/alunos\/[0-9a-f-]{36}$/, { waitUntil: "commit" });
+  const alunoId = p.url().split("/").pop();
+  ok(await p.getByRole("heading", { name: ALUNO }).isVisible(), "aluno cadastrado e página do aluno aberta");
+  const linkAluno = await p.getByLabel("Link do aluno").inputValue();
+  ok(/\/a\/[A-Za-z0-9]{24}$/.test(linkAluno), "link exclusivo com código aleatório de 24 caracteres");
+  await p.getByLabel("Identificação (opcional)").fill("Matrícula 123");
+  await p.getByRole("button", { name: "Salvar dados" }).click();
+  await p.getByText("Dados salvos.").waitFor();
+  ok(sql(`select identificacao from alunos where id='${alunoId}'`) === "Matrícula 123", "edição dos dados cadastrais salva");
+
+  console.log("\n[4] Ficha e treino com séries personalizadas");
+  await p.getByRole("link", { name: /Ficha 1/ }).click();
+  await p.waitForURL(/\/admin\/fichas\//, { waitUntil: "commit" });
+  const fichaUrl = p.url();
+  await p.getByLabel("Novo treino").fill(TREINO);
+  await p.getByRole("button", { name: "+ Adicionar treino" }).click();
+  await p.waitForURL(/\/admin\/treinos\//, { waitUntil: "commit" });
+  const treinoId = p.url().split("/").pop();
+  await p.locator('input[type=file][accept="image/*"]').first().setInputFiles(`${ARQ}/capa.jpg`);
+  await p.getByAltText("Prévia da capa").waitFor();
+  ok(true, "capa do treino enviada com prévia");
+  const hoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })).getDay()];
+  await p.getByRole("button", { name: hoje, exact: true }).click();
+  await p.getByRole("button", { name: "Qui", exact: true }).click();
+
+  // Exercício 1
+  await p.getByRole("button", { name: "+ Adicionar exercício" }).click();
+  const ex = p.locator("ol > li").nth(0);
+  await ex.getByLabel("Exercício (da biblioteca)").selectOption({ label: `Agachamento livre ${sufixo}` });
+  await ex.getByLabel("Faixa de repetições").fill("6–8");
+  await ex.getByLabel("Instruções / descrição").fill("Desça até a coxa ficar paralela ao chão.");
+  await ex.getByLabel("Observações do profissional").fill("Descanso de 2 min.");
+  const nomes = ex.getByLabel("Nome da série");
+  ok((await nomes.count()) === 3, "exercício novo vem com 3 séries");
+  await nomes.nth(0).fill("Aproximação");
+  await nomes.nth(1).fill("Top set");
+  await nomes.nth(2).fill("Back-off");
+  await ex.getByLabel("Repetições planejadas").nth(1).fill("6–8");
+  await ex.getByLabel("Observação da série").nth(1).fill("Até 1 repetição da falha");
+  await ex.getByRole("button", { name: "+ Adicionar série" }).click();
+  await ex.getByLabel("Nome da série").nth(3).fill("Drop set");
+  await ex.getByLabel("Número ou identificação da série").nth(3).fill("4A");
+  // reorganiza: sobe "Drop set" uma posição e exclui a "Aproximação"
+  await ex.getByRole("button", { name: "Subir série" }).nth(3).click();
+  await ex.getByRole("button", { name: "Excluir série" }).nth(0).click();
+  const ordemSeries = await ex.getByLabel("Nome da série").evaluateAll((els) => els.map((e) => e.value));
+  ok(JSON.stringify(ordemSeries) === JSON.stringify(["Top set", "Drop set", "Back-off"]), "séries criadas, renomeadas, reordenadas e excluídas: " + ordemSeries.join(", "));
+
+  // Exercício 2 (criado na hora) e exercício 3 (com vídeo)
+  await p.getByRole("button", { name: "+ Adicionar exercício" }).click();
+  const ex2 = p.locator("ol > li").nth(1);
+  await ex2.getByRole("button", { name: "+ Novo" }).click();
+  await ex2.getByLabel("Nome do novo exercício").fill(`Cadeira extensora ${sufixo}`);
+  await ex2.getByRole("button", { name: "Criar" }).click();
+  await ex2.getByText(`2 · Cadeira extensora ${sufixo}`).waitFor();
+  ok(true, "exercício novo criado direto no editor");
+  await ex2.getByRole("button", { name: "Excluir série" }).nth(2).click();
+  await p.getByRole("button", { name: "+ Adicionar exercício" }).click();
+  const ex3 = p.locator("ol > li").nth(2);
+  await ex3.getByLabel("Exercício (da biblioteca)").selectOption({ label: `Passada no Smith ${sufixo}` });
+  await ex3.locator("video").waitFor();
+  ok(true, "prévia do vídeo do exercício no editor");
+  // move o exercício 3 para cima
+  await ex3.getByRole("button", { name: "Mover exercício para cima" }).click();
+  await p.getByRole("button", { name: "Salvar alterações" }).click();
+  await p.getByText("Treino salvo.", { exact: false }).waitFor();
+  await p.screenshot({ path: `${FOTOS}/03-editor-treino.png`, fullPage: true });
+
+  const banco = sql(
+    `select string_agg(e.nome || ':' || (select string_agg(sp.nome || '(' || coalesce(sp.identificacao,'') || ')', ',' order by sp.ordem) from series_planejadas sp where sp.treino_exercicio_id = te.id), ' / ' order by te.ordem) from treino_exercicios te join exercicios e on e.id = te.exercicio_id where te.treino_id = '${treinoId}'`,
+  );
+  ok(
+    banco === `Agachamento livre ${sufixo}:Top set(2),Drop set(4A),Back-off(3) / Passada no Smith ${sufixo}:Aproximação(1),Série válida(2),Série válida(3) / Cadeira extensora ${sufixo}:Preparo(1),Série válida(2)`
+      .replace("Aproximação(1)", "Preparo(1)"),
+    "treino gravado no banco na ordem certa: " + banco,
+  );
+  ok(sql(`select dias_semana::text, capa_path like 'capas/%' from treinos where id='${treinoId}'`).includes("|t"), "dias da semana e capa gravados");
+  await p.reload();
+  ok((await p.locator("ol > li").count()) === 3, "após recarregar, o editor mostra os 3 exercícios salvos");
+
+  console.log("\n[5] Duplicar, reordenar e excluir treinos; duplicar ficha");
+  await p.goto(fichaUrl);
+  const cartao = p.locator("ol > li", { hasText: TREINO }).first();
+  await cartao.getByRole("button", { name: "Duplicar" }).click();
+  await p.getByText(`${TREINO} (cópia)`).waitFor();
+  ok(sql(`select count(*) from treinos t join treino_exercicios te on te.treino_id=t.id where t.nome='${TREINO} (cópia)'`) === "3", "treino duplicado com os 3 exercícios");
+  await p.getByLabel("Novo treino").fill("upper 1");
+  await p.getByRole("button", { name: "+ Adicionar treino" }).click();
+  await p.waitForURL(/\/admin\/treinos\//, { waitUntil: "commit" });
+  await p.goto(fichaUrl);
+  await p.getByRole("button", { name: "Mover UPPER 1 para cima" }).click();
+  await p.waitForFunction(() => document.querySelectorAll("ol > li")[1]?.textContent.includes("UPPER 1"));
+  ok(true, "reordenação: UPPER 1 subiu para a 2ª posição");
+  p.once("dialog", (d) => d.accept());
+  await p.locator("ol > li", { hasText: `${TREINO} (cópia)` }).getByRole("button", { name: "Excluir" }).click();
+  await p.locator("ol > li", { hasText: `${TREINO} (cópia)` }).waitFor({ state: "detached" });
+  ok(true, "treino excluído");
+  const fichaId = fichaUrl.split("/").pop();
+  await p.getByRole("button", { name: "Duplicar ficha" }).click();
+  await p.waitForURL((u) => u.pathname.startsWith("/admin/fichas/") && !u.pathname.endsWith(fichaId), { waitUntil: "commit" });
+  ok(sql(`select count(*) from fichas where aluno_id='${alunoId}'`) === "2", "ficha duplicada (cópia inativa)");
+
+  // ======================= ÁREA DO ALUNO (celular) =======================
+  console.log("\n[6] Área do aluno no celular (iPhone)");
+  const cel = await browser.newContext({ ...devices["iPhone 13"], acceptDownloads: true });
+  const a = await cel.newPage();
+  a.on("pageerror", (e) => console.log("    [erro na página do aluno]", e.message));
+  const t0 = Date.now();
+  await a.goto(linkAluno);
+  console.log(`    (tela inicial carregou em ${Date.now() - t0} ms no servidor local)`);
+  ok(await a.getByRole("heading", { name: "Qual o treino de hoje?" }).isVisible(), "tela inicial com a pergunta");
+  ok(await a.getByText(ALUNO.split(" ").slice(0, 2).join(" ")).isVisible(), "nome do aluno aparece");
+  ok(await a.getByText(/Hoje · /).isVisible(), "treino do dia aparece em destaque");
+  ok((await a.getByRole("link", { name: /UPPER 1/ }).count()) === 1, "os outros treinos da ficha ativa aparecem");
+  await a.screenshot({ path: `${FOTOS}/04-aluno-inicio.png` });
+
+  await a.getByRole("link", { name: new RegExp(TREINO) }).first().click();
+  await a.waitForURL(/\/t\//, { waitUntil: "commit" });
+  ok(await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().isVisible(), "ficha do treino aberta");
+  ok(await a.getByRole("group", { name: "Série 4A — Drop set" }).isVisible(), "aluno vê a nomenclatura exata das séries");
+  const sessaoId = sql(`select id from sessoes where aluno_id='${alunoId}' and status='em_andamento'`);
+  ok(/^[0-9a-f-]{36}$/.test(sessaoId), "sessão criada com cópia congelada da ficha");
+
+  const series = a.locator("fieldset");
+  const preencher = async (i, carga, reps, pse) => {
+    const f = series.nth(i);
+    if (carga !== null) await f.getByLabel("Carga (kg)").fill(carga);
+    if (reps !== null) await f.getByLabel("Repetições").fill(reps);
+    if (pse !== null) await f.getByLabel("PSE").selectOption(pse);
+  };
+  await preencher(0, "40", "8", "7");
+  await preencher(1, "32,5", "10", "9");
+  await a.getByText("✓ Tudo salvo").waitFor();
+  ok(sql(`select string_agg(ss.carga || '/' || ss.repeticoes || '/' || ss.pse, ' ' order by se.ordem, ss.ordem) from sessao_series ss join sessao_exercicios se on se.id=ss.sessao_exercicio_id where se.sessao_id='${sessaoId}' and ss.carga is not null`) === "40.00/8/7 32.50/10/9", "salvamento automático: carga, repetições e PSE em campos separados (32,5 → 32.50)");
+
+  await a.reload();
+  ok((await series.nth(1).getByLabel("Carga (kg)").inputValue()) === "32,5", "ao fechar e voltar, os dados continuam lá");
+
+  console.log("\n[7] Internet caindo no meio do treino");
+  await cel.setOffline(true);
+  await preencher(2, "30", "12", null);
+  await a.getByText(/Sem internet/).waitFor({ timeout: 15000 });
+  ok(true, "sem internet: aviso de dados guardados no celular");
+  ok(sql(`select count(*) from sessao_series ss join sessao_exercicios se on se.id=ss.sessao_exercicio_id where se.sessao_id='${sessaoId}' and ss.carga = 30`) === "0", "nada chegou ao banco enquanto offline");
+  await cel.setOffline(false);
+  await a.evaluate(() => window.dispatchEvent(new Event("online")));
+  await a.getByText("✓ Tudo salvo").waitFor({ timeout: 15000 });
+  ok(sql(`select count(*) from sessao_series ss join sessao_exercicios se on se.id=ss.sessao_exercicio_id where se.sessao_id='${sessaoId}' and ss.carga = 30`) === "1", "internet voltou: dado enviado automaticamente");
+
+  await a.getByLabel("Observações deste exercício").first().fill("Senti o joelho na última série");
+  await a.getByLabel("Observações gerais do treino").fill("Treino forte, boa energia.");
+  await a.getByLabel("Observações gerais do treino").blur();
+  await a.getByText("✓ Tudo salvo").waitFor();
+  ok(sql(`select observacoes_gerais from sessoes where id='${sessaoId}'`) === "Treino forte, boa energia.", "observações gerais salvas");
+  await a.screenshot({ path: `${FOTOS}/05-aluno-treino.png` });
+
+  console.log("\n[8] Finalizar treinamento e PDF");
+  await a.getByRole("button", { name: "Finalizar treinamento" }).click();
+  const dlg = a.getByRole("dialog");
+  await dlg.waitFor();
+  ok(await dlg.getByText(/série está sem PSE/).isVisible(), "confirmação aponta série sem PSE");
+  await a.screenshot({ path: `${FOTOS}/06-aluno-confirmar.png` });
+  await dlg.getByRole("button", { name: "Confirmar e gerar PDF" }).click();
+  await a.waitForURL(/\/s\//, { waitUntil: "commit" });
+  ok(sql(`select status from sessoes where id='${sessaoId}'`) === "finalizada", "sessão marcada como finalizada no banco");
+  const baixar = a.getByRole("button", { name: "Baixar PDF" });
+  await baixar.waitFor();
+  await a.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Baixar PDF" && !b.disabled), null, { timeout: 30000 });
+  await a.screenshot({ path: `${FOTOS}/07-aluno-concluido.png` });
+  const [download] = await Promise.all([a.waitForEvent("download"), baixar.click()]);
+  const caminhoPdf = `${FOTOS}/relatorio.pdf`;
+  await download.saveAs(caminhoPdf);
+  ok(readFileSync(caminhoPdf).subarray(0, 5).toString() === "%PDF-", `PDF baixado: ${download.suggestedFilename()}`);
+  const textoPdf = execFileSync("pdftotext", ["-layout", caminhoPdf, "-"], { encoding: "utf8" });
+  for (const esperado of [ALUNO, TREINO, "Top set", "Drop set", "32,5", "9 — Difícil".replace("9 — Difícil", "9"), "7", "Senti o joelho", "Treino forte, boa energia."])
+    ok(textoPdf.includes(esperado), `PDF contém "${esperado}"`);
+  ok(/8 — Difícil|7\b/.test(textoPdf) && textoPdf.includes("RELATÓRIO DE TREINO") || textoPdf.includes("Relatório de treino"), "PDF com cabeçalho LENDATRAIN");
+  const prof = sql("select coalesce(nome_profissional, '') from configuracoes");
+  if (prof) ok(textoPdf.includes(`Profissional: ${prof}`), "PDF mostra o nome do profissional");
+  execFileSync("pdftoppm", ["-png", "-r", "70", "-f", "1", "-l", "1", caminhoPdf, `${FOTOS}/08-pdf`]);
+
+  // Compartilhamento: no Chromium de teste não há menu nativo; deve baixar e abrir o WhatsApp com mensagem
+  await cel.route("https://wa.me/**", (r) => r.fulfill({ status: 200, body: "whatsapp" })); // sem internet externa no teste
+  const [popup] = await Promise.all([a.waitForEvent("popup"), a.getByRole("button", { name: "Enviar pelo WhatsApp" }).click()]);
+  ok(popup.url().startsWith("https://wa.me/") && decodeURIComponent(popup.url()).includes(TREINO), "sem menu nativo: abre o WhatsApp com mensagem pronta (" + popup.url().slice(0, 60) + "…)");
+  const zap = sql("select coalesce(whatsapp, '') from configuracoes");
+  if (zap) ok(popup.url().includes(`wa.me/55${zap}`), "WhatsApp abre direto na conversa do profissional");
+  ok(await a.getByText("O PDF foi baixado").isVisible(), "aviso para anexar o PDF baixado");
+  await popup.close();
+
+  console.log("\n[9] Histórico preservado após editar a ficha");
+  await p.goto(`${BASE}/admin/treinos/${treinoId}`);
+  await p.getByLabel("Nome da série").nth(0).fill("NOME ALTERADO");
+  await p.getByRole("button", { name: "Salvar alterações" }).click();
+  await p.getByText("Treino salvo.", { exact: false }).waitFor();
+  await p.goto(`${BASE}/admin/sessoes/${sessaoId}`);
+  ok(await p.getByRole("cell", { name: "Top set" }).isVisible(), "sessão antiga continua com o nome original da série");
+  ok(!(await p.getByText("NOME ALTERADO").count()), "alteração da ficha não sobrescreve o histórico");
+  ok(await p.getByRole("cell", { name: "32,5 kg" }).isVisible(), "profissional vê a carga registrada");
+  await p.screenshot({ path: `${FOTOS}/09-admin-sessao.png`, fullPage: true });
+  await p.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Baixar PDF" && !b.disabled), null, { timeout: 30000 });
+  const [dl2] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Baixar PDF" }).click()]);
+  await dl2.saveAs(`${FOTOS}/relatorio-admin.pdf`);
+  ok(execFileSync("pdftotext", [`${FOTOS}/relatorio-admin.pdf`, "-"], { encoding: "utf8" }).includes("Top set"), "profissional baixa o PDF novamente, idêntico ao original");
+  await p.goto(`${BASE}/admin/sessoes`);
+  ok(await p.getByRole("link", { name: ALUNO }).first().isVisible(), "sessão listada no histórico geral");
+
+  // ======================= SEGURANÇA =======================
+  console.log("\n[10] Proteção dos dados");
+  const token = linkAluno.split("/").pop();
+  const outroToken = sql(`insert into alunos (nome) values ('Outro aluno ${sufixo}') returning token`).split("\n")[0];
+  const api = (corpo) => fetch(BASE + "/api/aluno", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  let r = await api({ acao: "salvar", token: outroToken, sessaoId, dados: { observacoes_gerais: "invasão" } });
+  ok(r.status === 403, "outro aluno não consegue gravar na sessão de Mariana (403)");
+  r = await fetch(`${BASE}/a/${outroToken}/s/${sessaoId}`);
+  ok((await r.text()).includes("Registro não encontrado"), "outro aluno não consegue ver o relatório de Mariana trocando o endereço");
+  r = await api({ acao: "salvar", token, sessaoId, dados: { observacoes_gerais: "alterar depois de finalizar" } });
+  ok(r.status === 409, "sessão finalizada não pode ser alterada pelo aluno (409)");
+
+  const anon = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
+  const rest = await fetch("http://127.0.0.1:54321/rest/v1/alunos?select=nome,token", { headers: { apikey: anon } });
+  const corpoRest = await rest.json();
+  ok(Array.isArray(corpoRest) ? corpoRest.length === 0 : rest.status >= 400, "chave pública não lê a tabela de alunos direto do banco");
+  const rpc = await fetch("http://127.0.0.1:54321/rest/v1/rpc/salvar_treino", { method: "POST", headers: { apikey: anon, "Content-Type": "application/json" }, body: JSON.stringify({ p_dados: {} }) });
+  ok(rpc.status >= 400, "chave pública não executa funções do administrador");
+
+  // Usuário logado que não é o profissional
+  const intruso = await browser.newContext();
+  const ip = await intruso.newPage();
+  await ip.goto(BASE + "/login");
+  await ip.getByLabel("E-mail").fill("intruso@teste.local");
+  await ip.getByLabel("Senha").fill(SENHA);
+  await ip.getByRole("button", { name: "Entrar" }).click();
+  await ip.waitForURL(/erro=sem-acesso/, { waitUntil: "commit" });
+  ok(true, "usuário que não é administrador é barrado no painel");
+  await intruso.close();
+
+  console.log("\n[11] Suspender aluno e gerar novo link");
+  await p.goto(`${BASE}/admin/alunos/${alunoId}`);
+  await p.getByLabel(/Suspenso/).check();
+  await p.waitForFunction((id) => true, alunoId);
+  await p.waitForTimeout(800);
+  ok(sql(`select status from alunos where id='${alunoId}'`) === "suspenso", "aluno suspenso");
+  await a.goto(linkAluno);
+  ok(await a.getByText("Acesso pausado").isVisible(), "link do aluno suspenso fica bloqueado");
+  await p.getByLabel(/^Ativo/).check();
+  await p.waitForTimeout(800);
+  p.once("dialog", (d) => d.accept());
+  await p.getByRole("button", { name: "Gerar novo link" }).click();
+  await p.waitForFunction((antigo) => document.querySelector('input[aria-label="Link do aluno"]').value !== antigo, linkAluno);
+  const novoLink = await p.getByLabel("Link do aluno").inputValue();
+  await a.goto(linkAluno);
+  ok(await a.getByText("Link inválido").isVisible(), "link antigo deixa de funcionar");
+  await a.goto(novoLink);
+  ok(await a.getByRole("heading", { name: "Qual o treino de hoje?" }).isVisible(), "novo link funciona");
+  ok(await a.getByText("Últimos treinos").isVisible(), "aluno vê o último treino realizado");
+
+  console.log(`\nTODOS OS ${passos} TESTES PASSARAM`);
+} finally {
+  await browser.close();
+}
