@@ -325,7 +325,6 @@ try {
   console.log("\n[11] Suspender aluno e gerar novo link");
   await p.goto(`${BASE}/admin/alunos/${alunoId}`);
   await p.getByLabel(/Suspenso/).check();
-  await p.waitForFunction((id) => true, alunoId);
   await p.waitForTimeout(800);
   ok(sql(`select status from alunos where id='${alunoId}'`) === "suspenso", "aluno suspenso");
   await a.goto(linkAluno);
