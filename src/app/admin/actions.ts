@@ -268,3 +268,31 @@ export async function salvarConfiguracoes(_: Resultado | null, form: FormData): 
   revalidatePath("/admin/configuracoes");
   return { ok: true };
 }
+
+// ---------------- Minha senha ----------------
+export async function alterarSenha(_: Resultado | null, form: FormData): Promise<Resultado> {
+  const atual = String(form.get("senha_atual") ?? "");
+  const nova = String(form.get("senha_nova") ?? "");
+  const confirmar = String(form.get("senha_confirmar") ?? "");
+  if (!atual) return { ok: false, erro: "Informe a senha atual." };
+  if (nova.length < 8) return { ok: false, erro: "A nova senha precisa ter pelo menos 8 caracteres." };
+  if (nova !== confirmar) return { ok: false, erro: "A confirmação não é igual à nova senha." };
+  if (nova === atual) return { ok: false, erro: "A nova senha precisa ser diferente da atual." };
+
+  const supabase = await clienteDeAcao();
+  const { data: usuario } = await supabase.auth.getUser();
+  const email = usuario.user?.email;
+  if (!email) return { ok: false, erro: "Sessão expirada. Entre novamente." };
+
+  // Confirma a senha atual antes de trocar (protege um computador deixado aberto)
+  const { error: erroAtual } = await supabase.auth.signInWithPassword({ email, password: atual });
+  if (erroAtual) return { ok: false, erro: "Senha atual incorreta." };
+
+  const { error } = await supabase.auth.updateUser({ password: nova });
+  if (error) {
+    const m = error.message ?? "";
+    if (/weak|short|characters/i.test(m)) return { ok: false, erro: "Senha fraca. Use pelo menos 8 caracteres, misturando letras e números." };
+    return { ok: false, erro: "Não foi possível alterar a senha. Tente novamente." };
+  }
+  return { ok: true };
+}
