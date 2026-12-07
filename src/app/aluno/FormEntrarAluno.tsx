@@ -12,16 +12,15 @@ export function FormEntrarAluno() {
         <input key={estado.email} name="email" type="email" autoComplete="email" required defaultValue={estado.email} className="campo h-12" />
       </label>
       <label className="rotulo">
-        Código de acesso (6 números)
+        Código de acesso ou senha
         <input
           name="codigo"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9 ]{6,7}"
-          maxLength={7}
+          type="password"
+          autoComplete="current-password"
+          maxLength={72}
           required
-          placeholder="••••••"
-          className="campo h-12 text-center font-mono text-2xl tracking-[0.4em]"
+          placeholder="Código de 6 números ou sua senha"
+          className="campo h-12"
         />
       </label>
       {estado.erro && (
@@ -32,7 +31,7 @@ export function FormEntrarAluno() {
       <button type="submit" disabled={pendente} className="botao-primario h-12 rounded-xl text-base">
         {pendente ? "Entrando…" : "Entrar"}
       </button>
-      <p className="text-center text-[13px] text-cinza">Não sabe seu código? Peça ao seu treinador.</p>
+      <p className="text-center text-[13px] text-cinza">Primeiro acesso? Use o código de 6 números que seu treinador enviou. Esqueceu a senha? Peça ao seu treinador.</p>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
-import { exigirAdmin } from "@/lib/admin";
+import { exigirAdmin, papelAtual } from "@/lib/admin";
 import { formatarDataHora } from "@/lib/datas";
 import { FormAluno } from "../FormAluno";
 import { AcessoAluno, StatusAluno } from "./ControlesAluno";
@@ -26,6 +26,7 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
       .limit(50),
   ]);
   if (!aluno) notFound();
+  const papel = await papelAtual();
 
   return (
     <>
@@ -38,7 +39,15 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
         <div className="flex flex-col gap-6">
           <section className="cartao-admin flex flex-col gap-4">
             <h2 className="titulo text-2xl text-vermelho-texto">Acesso do aluno</h2>
-            <AcessoAluno alunoId={aluno.id} token={aluno.token} email={aluno.email} codigo={aluno.codigo} ativo={aluno.status === "ativo"} />
+            <AcessoAluno
+              alunoId={aluno.id}
+              token={aluno.token}
+              email={aluno.email}
+              codigo={aluno.codigo}
+              ativo={aluno.status === "ativo"}
+              senhaDefinidaEm={aluno.senha_definida_em ? formatarDataHora(aluno.senha_definida_em) : null}
+              tecnico={papel === "tecnico"}
+            />
           </section>
 
           <section className="cartao-admin flex flex-col gap-4">

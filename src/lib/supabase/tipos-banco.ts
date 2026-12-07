@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"alunos": {
                   Row: {
-                    "atualizado_em": string,"codigo": string,"criado_em": string,"email": string | null,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"status": Database["public"]['Enums']["aluno_status"],"token": string
+                    "atualizado_em": string,"codigo": string,"criado_em": string,"email": string | null,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"senha_definida_em": string | null,"status": Database["public"]['Enums']["aluno_status"],"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome": string,"observacoes"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome": string,"observacoes"?: string | null,"senha_definida_em"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
                   }
                   Update: {
-                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"senha_definida_em"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
                   }
                   Relationships: [
                     
@@ -275,6 +275,7 @@ isOneToOne: false
 "identificacao": string | null,
 "nome": string,
 "observacoes": string | null,
+"senha_definida_em": string | null,
 "status": Database["public"]['Enums']["aluno_status"],
 "token": string
             }
@@ -301,6 +302,9 @@ isOneToOne: false
                            },
 "aluno_descartar":
 { Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
+                           },
+"aluno_definir_senha":
+{ Args: { "p_senha_atual": string,"p_senha_nova": string,"p_token": string }; Returns: Json
                            },
 "aluno_entrar":
 { Args: { "p_codigo": string,"p_email": string }; Returns: Json

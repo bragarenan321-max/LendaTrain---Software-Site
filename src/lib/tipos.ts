@@ -53,6 +53,7 @@ export type TreinoInicio = {
 
 export type InicioAluno = {
   aluno: { nome: string };
+  senha_definida: boolean;
   whatsapp: string | null;
   treinos: TreinoInicio[];
   ultimas_sessoes: { id: string; treino_nome: string; finalizada_em: string }[];

@@ -8,8 +8,9 @@ import { DIAS_LONGOS, diaDaSemanaHoje, formatarData, listarDias } from "@/lib/da
 import { urlMidia } from "@/lib/midia";
 import type { TreinoInicio } from "@/lib/tipos";
 
-export default async function InicioAluno({ params }: PageProps<"/a/[token]">) {
+export default async function InicioAluno({ params, searchParams }: PageProps<"/a/[token]">) {
   const { token } = await params;
+  const senhaSalva = (await searchParams).senha === "ok";
   const { dados, erro } = await carregarInicio(token);
   if (!dados) return <TelaErroAluno erro={erro ?? "falha"} />;
 
@@ -29,6 +30,24 @@ export default async function InicioAluno({ params }: PageProps<"/a/[token]">) {
           <strong className="text-base text-white">{primeiroNome}</strong>
         </p>
       </header>
+      {senhaSalva && (
+        <p role="status" className="rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-3 text-center text-sm">
+          Senha salva. Da próxima vez, entre com seu e-mail e a nova senha.
+        </p>
+      )}
+      {!dados.senha_definida && (
+        <Link
+          href={`/a/${token}/senha`}
+          prefetch={false}
+          className="flex items-center justify-between gap-3 rounded-2xl border-2 border-vermelho bg-vermelho/10 px-4 py-3.5"
+        >
+          <span>
+            <strong className="block">Proteja seu acesso</strong>
+            <span className="text-sm text-cinza">Crie uma senha própria no lugar do código de 6 números.</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-vermelho px-3 py-1.5 text-sm font-semibold">Criar senha</span>
+        </Link>
+      )}
       <h1 className="titulo text-center text-[44px] leading-[1.02] text-vermelho">Qual o treino de hoje?</h1>
 
       {!dados.treinos.length && (
@@ -66,9 +85,16 @@ export default async function InicioAluno({ params }: PageProps<"/a/[token]">) {
           </ul>
         </section>
       )}
-      <form action={sairAluno} className="mt-4 text-center">
-        <button type="submit" className="text-[13px] text-cinza underline underline-offset-4">Sair deste aparelho</button>
-      </form>
+      <div className="mt-4 flex flex-col items-center gap-3">
+        {dados.senha_definida && (
+          <Link href={`/a/${token}/senha`} prefetch={false} className="text-[13px] text-cinza underline underline-offset-4">
+            Trocar senha
+          </Link>
+        )}
+        <form action={sairAluno}>
+          <button type="submit" className="text-[13px] text-cinza underline underline-offset-4">Sair deste aparelho</button>
+        </form>
+      </div>
     </main>
   );
 }
