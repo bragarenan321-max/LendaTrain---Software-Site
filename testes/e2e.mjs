@@ -83,13 +83,24 @@ try {
   console.log("\n[3] Cadastro de aluno");
   await p.goto(BASE + "/admin/alunos/novo");
   await p.getByLabel("Nome completo *").fill(ALUNO);
-  await p.getByLabel("E-mail (opcional)").fill(`mariana.${sufixo}@teste.local`);
+  const emailAluno = `Mariana.${sufixo}@Teste.local`;
+  await p.getByLabel(/^E-mail \*/).fill(emailAluno);
   await p.getByRole("button", { name: "Cadastrar aluno" }).click();
   await p.waitForURL(/\/admin\/alunos\/[0-9a-f-]{36}$/, { waitUntil: "commit" });
   const alunoId = p.url().split("/").pop();
   ok(await p.getByRole("heading", { name: ALUNO }).isVisible(), "aluno cadastrado e página do aluno aberta");
-  const linkAluno = await p.getByLabel("Link do aluno").inputValue();
-  ok(/\/a\/[A-Za-z0-9]{24}$/.test(linkAluno), "link exclusivo com código aleatório de 24 caracteres");
+  const codigoAluno = (await p.getByLabel("Código de acesso").textContent()).trim();
+  ok(/^[0-9]{6}$/.test(codigoAluno), `código de acesso de 6 números gerado (${codigoAluno})`);
+  ok(await p.getByText(/\/aluno$/).isVisible(), "acesso mostra o endereço único /aluno");
+  ok(sql(`select email from alunos where id='${alunoId}'`) === emailAluno.toLowerCase(), "e-mail guardado em minúsculas");
+  const linkAluno = `${BASE}/a/${sql(`select token from alunos where id='${alunoId}'`)}`;
+  await p.goto(BASE + "/admin/alunos/novo");
+  await p.getByLabel("Nome completo *").fill("Duplicado " + sufixo);
+  await p.getByLabel(/^E-mail \*/).fill(emailAluno.toLowerCase());
+  await p.getByRole("button", { name: "Cadastrar aluno" }).click();
+  await p.getByText("Já existe outro aluno com este e-mail").waitFor();
+  ok(await p.getByText("Já existe outro aluno com este e-mail").isVisible(), "não aceita dois alunos com o mesmo e-mail");
+  await p.goto(`${BASE}/admin/alunos/${alunoId}`);
   await p.getByLabel("Identificação (opcional)").fill("Matrícula 123");
   await p.getByRole("button", { name: "Salvar dados" }).click();
   await p.getByText("Dados salvos.").waitFor();
@@ -192,8 +203,19 @@ try {
   const cel = await browser.newContext({ ...devices["iPhone 13"], acceptDownloads: true });
   const a = await cel.newPage();
   a.on("pageerror", (e) => console.log("    [erro na página do aluno]", e.message));
+  await a.goto(BASE + "/aluno");
+  ok(await a.getByRole("heading", { name: "Área do aluno" }).isVisible(), "endereço único /aluno abre a entrada do aluno");
+  await a.getByLabel("Seu e-mail").fill(emailAluno);
+  await a.getByLabel(/Código de acesso/).fill(codigoAluno === "000000" ? "111111" : "000000");
+  await a.getByRole("button", { name: "Entrar" }).click();
+  await a.getByText("E-mail ou código incorretos.").waitFor();
+  ok(await a.getByText("E-mail ou código incorretos.").isVisible(), "código errado é recusado");
+  await a.getByLabel(/Código de acesso/).fill(codigoAluno);
   const t0 = Date.now();
-  await a.goto(linkAluno);
+  await a.getByRole("button", { name: "Entrar" }).click();
+  await a.waitForURL(/\/a\/[A-Za-z0-9]{24}$/, { waitUntil: "commit" });
+  ok(a.url() === linkAluno, "e-mail (maiúsculas ignoradas) + código levam aos treinos do aluno");
+  await a.getByRole("heading", { name: "Qual o treino de hoje?" }).waitFor();
   console.log(`    (tela inicial carregou em ${Date.now() - t0} ms no servidor local)`);
   ok(await a.getByRole("heading", { name: "Qual o treino de hoje?" }).isVisible(), "tela inicial com a pergunta");
   ok(await a.getByText(ALUNO.split(" ").slice(0, 2).join(" ")).isVisible(), "nome do aluno aparece");
@@ -322,7 +344,22 @@ try {
   ok(true, "usuário que não é administrador é barrado no painel");
   await intruso.close();
 
-  console.log("\n[11] Suspender aluno e gerar novo link");
+  console.log("\n[11] Suspender aluno e gerar novo código");
+  await a.goto(BASE + "/aluno");
+  await a.waitForURL(linkAluno, { waitUntil: "commit" });
+  ok(true, "celular lembrado: /aluno vai direto aos treinos");
+  // Tentativa e erro: 5 erros bloqueiam o e-mail por 15 minutos
+  const robo = await (await browser.newContext()).newPage();
+  await robo.goto(BASE + "/aluno");
+  for (let i = 0; i < 6; i++) {
+    await robo.getByLabel("Seu e-mail").fill(`chute.${sufixo}@teste.local`);
+    await robo.getByLabel(/Código de acesso/).fill(String(100000 + i));
+    await robo.getByRole("button", { name: "Entrar" }).click();
+    await robo.getByText(/incorretos|Muitas tentativas/).waitFor();
+    await robo.waitForTimeout(300);
+  }
+  ok(await robo.getByText("Muitas tentativas erradas").isVisible(), "tentativa e erro é bloqueada após 5 erros");
+  await robo.context().close();
   await p.goto(`${BASE}/admin/alunos/${alunoId}`);
   await p.getByLabel(/Suspenso/).check();
   await p.waitForTimeout(800);
@@ -332,14 +369,29 @@ try {
   await p.getByLabel(/^Ativo/).check();
   await p.waitForTimeout(800);
   p.once("dialog", (d) => d.accept());
-  await p.getByRole("button", { name: "Gerar novo link" }).click();
-  await p.waitForFunction((antigo) => document.querySelector('input[aria-label="Link do aluno"]').value !== antigo, linkAluno);
-  const novoLink = await p.getByLabel("Link do aluno").inputValue();
+  await p.getByRole("button", { name: "Gerar novo código" }).click();
+  await p.waitForFunction((antigo) => document.querySelector('[aria-label="Código de acesso"]').textContent.trim() !== antigo, codigoAluno);
+  const novoCodigo = (await p.getByLabel("Código de acesso").textContent()).trim();
+  const novoLink = `${BASE}/a/${sql(`select token from alunos where id='${alunoId}'`)}`;
+  ok(novoLink !== linkAluno, "novo código também troca o acesso interno");
   await a.goto(linkAluno);
-  ok(await a.getByText("Link inválido").isVisible(), "link antigo deixa de funcionar");
-  await a.goto(novoLink);
-  ok(await a.getByRole("heading", { name: "Qual o treino de hoje?" }).isVisible(), "novo link funciona");
+  ok(await a.getByText("Link inválido").isVisible(), "acesso antigo deixa de funcionar");
+  await a.goto(BASE + "/aluno");
+  ok(await a.getByText("Seu acesso foi atualizado pelo treinador").isVisible(), "celular antigo é desconectado e avisado");
+  await a.getByLabel("Seu e-mail").fill(emailAluno);
+  await a.getByLabel(/Código de acesso/).fill(codigoAluno);
+  await a.getByRole("button", { name: "Entrar" }).click();
+  await a.getByText("E-mail ou código incorretos.").waitFor();
+  ok(await a.getByText("E-mail ou código incorretos.").isVisible(), "código antigo não entra mais");
+  await a.getByLabel(/Código de acesso/).fill(novoCodigo);
+  await a.getByRole("button", { name: "Entrar" }).click();
+  await a.waitForURL(novoLink, { waitUntil: "commit" });
+  ok(await a.getByRole("heading", { name: "Qual o treino de hoje?" }).isVisible(), "novo código funciona");
   ok(await a.getByText("Últimos treinos").isVisible(), "aluno vê o último treino realizado");
+
+  await a.getByRole("button", { name: "Sair deste aparelho" }).click();
+  await a.waitForURL(BASE + "/aluno", { waitUntil: "commit" });
+  ok(await a.getByLabel("Seu e-mail").isVisible(), "sair deste aparelho volta para a entrada");
 
   console.log(`\nTODOS OS ${passos} TESTES PASSARAM`);
 } finally {

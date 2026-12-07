@@ -37,16 +37,30 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"alunos": {
+                },"aluno_tentativas": {
                   Row: {
-                    "atualizado_em": string,"criado_em": string,"email": string | null,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"status": Database["public"]['Enums']["aluno_status"],"token": string
+                    "bloqueado_ate": string | null,"email": string,"falhas": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome": string,"observacoes"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                    "bloqueado_ate"?: string | null,"email": string,"falhas"?: number
                   }
                   Update: {
-                    "atualizado_em"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                    "bloqueado_ate"?: string | null,"email"?: string,"falhas"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"alunos": {
+                  Row: {
+                    "atualizado_em": string,"codigo": string,"criado_em": string,"email": string | null,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"status": Database["public"]['Enums']["aluno_status"],"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome": string,"observacoes"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                  }
+                  Update: {
+                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
                   }
                   Relationships: [
                     
@@ -254,6 +268,7 @@ isOneToOne: false
             "_aluno_do_token":
 { Args: { "p_token": string }; Returns: {
               "atualizado_em": string,
+"codigo": string,
 "criado_em": string,
 "email": string | null,
 "id": string,
@@ -269,6 +284,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_config_json":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "_copiar_treino":
 { Args: { "p_ficha_destino": string,"p_nome": string,"p_ordem": number,"p_treino_id": string }; Returns: string
                            },
@@ -283,6 +301,9 @@ isOneToOne: false
                            },
 "aluno_descartar":
 { Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
+                           },
+"aluno_entrar":
+{ Args: { "p_codigo": string,"p_email": string }; Returns: Json
                            },
 "aluno_finalizar":
 { Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
@@ -304,6 +325,9 @@ isOneToOne: false
                            },
 "duplicar_treino":
 { Args: { "p_treino_id": string }; Returns: string
+                           },
+"gerar_codigo":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "gerar_novo_link":
 { Args: { "p_aluno_id": string }; Returns: string

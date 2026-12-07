@@ -16,8 +16,8 @@ export function FormAluno({ aluno }: { aluno?: Aluno }) {
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="rotulo">
-          E-mail (opcional)
-          <input name="email" type="email" defaultValue={aluno?.email ?? ""} className="campo-admin" autoComplete="off" />
+          E-mail * (o aluno usa para entrar)
+          <input name="email" type="email" required defaultValue={aluno?.email ?? ""} className="campo-admin" autoComplete="off" />
         </label>
         <label className="rotulo">
           Identificação (opcional)

@@ -3,6 +3,9 @@ import { cache } from "react";
 import { criarClienteAluno } from "@/lib/supabase/server";
 import type { InicioAluno, Sessao } from "@/lib/tipos";
 
+/** Cookie que lembra o aluno neste aparelho (guarda o código interno de acesso). */
+export const COOKIE_ALUNO = "lt_aluno";
+
 export type ErroAluno = "link_invalido" | "aluno_inativo" | "treino_nao_encontrado" | "sessao_nao_encontrada" | "falha";
 
 function tipoErro(msg: string | undefined): ErroAluno {

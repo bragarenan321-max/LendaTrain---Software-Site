@@ -3,6 +3,7 @@ import Link from "next/link";
 import { TelaErroAluno } from "@/components/ErroAluno";
 import { Logo } from "@/components/Logo";
 import { carregarInicio } from "@/lib/aluno";
+import { sairAluno } from "@/app/aluno/actions";
 import { DIAS_LONGOS, diaDaSemanaHoje, formatarData, listarDias } from "@/lib/datas";
 import { urlMidia } from "@/lib/midia";
 import type { TreinoInicio } from "@/lib/tipos";
@@ -65,6 +66,9 @@ export default async function InicioAluno({ params }: PageProps<"/a/[token]">) {
           </ul>
         </section>
       )}
+      <form action={sairAluno} className="mt-4 text-center">
+        <button type="submit" className="text-[13px] text-cinza underline underline-offset-4">Sair deste aparelho</button>
+      </form>
     </main>
   );
 }

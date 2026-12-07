@@ -4,7 +4,7 @@ import { Cabecalho } from "@/components/Cabecalho";
 import { exigirAdmin } from "@/lib/admin";
 import { formatarDataHora } from "@/lib/datas";
 import { FormAluno } from "../FormAluno";
-import { LinkAluno, StatusAluno } from "./ControlesAluno";
+import { AcessoAluno, StatusAluno } from "./ControlesAluno";
 import { NovaFicha } from "./NovaFicha";
 
 export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/[id]">) {
@@ -37,8 +37,8 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <section className="cartao-admin flex flex-col gap-4">
-            <h2 className="titulo text-2xl text-vermelho-texto">Link exclusivo do aluno</h2>
-            <LinkAluno alunoId={aluno.id} token={aluno.token} ativo={aluno.status === "ativo"} />
+            <h2 className="titulo text-2xl text-vermelho-texto">Acesso do aluno</h2>
+            <AcessoAluno alunoId={aluno.id} token={aluno.token} email={aluno.email} codigo={aluno.codigo} ativo={aluno.status === "ativo"} />
           </section>
 
           <section className="cartao-admin flex flex-col gap-4">

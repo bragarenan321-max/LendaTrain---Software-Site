@@ -15,6 +15,7 @@ function mensagem(erro: { message?: string } | null): string {
   const m = erro?.message ?? "";
   if (m.includes("treino_exercicios_exercicio_id_fkey") || m.includes("violates foreign key"))
     return "Este exercício está sendo usado em algum treino. Arquive em vez de excluir.";
+  if (m.includes("alunos_email_unico")) return "Já existe outro aluno com este e-mail. Cada aluno precisa de um e-mail próprio para entrar.";
   if (m.includes("acesso_negado")) return "Acesso negado.";
   return "Não foi possível salvar. Tente novamente.";
 }
@@ -23,10 +24,11 @@ function mensagem(erro: { message?: string } | null): string {
 export async function criarAluno(_: Resultado | null, form: FormData): Promise<Resultado> {
   const nome = texto(form, "nome");
   if (!nome) return { ok: false, erro: "Informe o nome completo." };
+  if (!texto(form, "email")) return { ok: false, erro: "Informe o e-mail: é com ele que o aluno entra." };
   const supabase = await clienteDeAcao();
   const { data, error } = await supabase
     .from("alunos")
-    .insert({ nome, email: texto(form, "email"), identificacao: texto(form, "identificacao") })
+    .insert({ nome, email: texto(form, "email")?.toLowerCase() ?? null, identificacao: texto(form, "identificacao") })
     .select("id")
     .single();
   if (error || !data) return { ok: false, erro: mensagem(error) };
@@ -45,7 +47,7 @@ export async function atualizarAluno(_: Resultado | null, form: FormData): Promi
     .from("alunos")
     .update({
       nome,
-      email: texto(form, "email"),
+      email: texto(form, "email")?.toLowerCase() ?? null,
       identificacao: texto(form, "identificacao"),
       observacoes: texto(form, "observacoes"),
     })
