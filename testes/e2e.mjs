@@ -393,6 +393,37 @@ try {
   await a.waitForURL(BASE + "/aluno", { waitUntil: "commit" });
   ok(await a.getByLabel("Seu e-mail").isVisible(), "sair deste aparelho volta para a entrada");
 
+  console.log("\n[12] Equipe: administrador técnico libera e remove professor");
+  sql(`delete from admins where user_id = (select id from auth.users where email = 'intruso@teste.local')`);
+  await p.goto(`${BASE}/admin/equipe`);
+  ok(await p.getByText("Administrador técnico", { exact: true }).first().isVisible(), "técnico vê o próprio papel");
+  const linhaPendente = p.locator("li").filter({ hasText: "intruso@teste.local" });
+  ok(await p.getByRole("heading", { name: "Aguardando liberação" }).isVisible() && (await linhaPendente.count()) === 1, "conta nova aparece aguardando liberação");
+  p.once("dialog", (d) => d.accept());
+  await linhaPendente.getByRole("button", { name: "Liberar como professor" }).click();
+  await p.getByRole("heading", { name: "Aguardando liberação" }).waitFor({ state: "detached" });
+  ok(sql(`select papel from admins a join auth.users u on u.id=a.user_id where u.email='intruso@teste.local'`) === "professor", "conta liberada como professor");
+  const profe = await (await browser.newContext()).newPage();
+  await profe.goto(BASE + "/login");
+  await profe.getByLabel("E-mail").fill("intruso@teste.local");
+  await profe.getByLabel("Senha").fill(SENHA);
+  await profe.getByRole("button", { name: "Entrar" }).click();
+  await profe.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  await profe.getByRole("link", { name: "Alunos" }).waitFor();
+  ok(await profe.getByText("Professor", { exact: true }).isVisible(), "professor entra no painel");
+  ok((await profe.getByRole("link", { name: "Equipe" }).count()) === 0, "professor não vê o menu Equipe");
+  await profe.goto(`${BASE}/admin/equipe`);
+  await profe.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  ok(true, "professor que abre /admin/equipe é mandado de volta ao início");
+  ok(sql(`select count(*) from admins where papel='tecnico'`) === "1", "continua existindo um único administrador técnico");
+  p.once("dialog", (d) => d.accept());
+  await p.locator("li").filter({ hasText: "intruso@teste.local" }).getByRole("button", { name: "Remover acesso" }).click();
+  await p.getByRole("heading", { name: "Aguardando liberação" }).waitFor();
+  await profe.goto(`${BASE}/admin/alunos`);
+  await profe.waitForURL(/erro=sem-acesso/, { waitUntil: "commit" });
+  ok(await profe.getByText("Esta conta ainda não foi liberada").isVisible(), "acesso removido: professor é barrado na hora");
+  await profe.context().close();
+
   console.log(`\nTODOS OS ${passos} TESTES PASSARAM`);
 } finally {
   await browser.close();

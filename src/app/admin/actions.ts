@@ -298,3 +298,20 @@ export async function alterarSenha(_: Resultado | null, form: FormData): Promise
   }
   return { ok: true };
 }
+
+// ---------------- Equipe (só administrador técnico) ----------------
+export async function liberarProfessor(userId: string): Promise<Resultado> {
+  const supabase = await clienteDeAcao();
+  const { error } = await supabase.rpc("equipe_liberar_professor", { p_user_id: userId });
+  if (error) return { ok: false, erro: mensagem(error) };
+  revalidatePath("/admin/equipe");
+  return { ok: true };
+}
+
+export async function removerProfessor(userId: string): Promise<Resultado> {
+  const supabase = await clienteDeAcao();
+  const { error } = await supabase.rpc("equipe_remover_professor", { p_user_id: userId });
+  if (error) return { ok: false, erro: mensagem(error) };
+  revalidatePath("/admin/equipe");
+  return { ok: true };
+}

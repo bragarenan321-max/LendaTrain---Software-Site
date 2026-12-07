@@ -14,7 +14,7 @@ export default async function PaginaLogin({ searchParams }: PageProps<"/login">)
       </div>
       {erro === "sem-acesso" && (
         <p role="alert" className="rounded-lg border border-vermelho/60 bg-vermelho/10 p-3 text-sm">
-          Este usuário não tem acesso ao painel. Entre com a conta do profissional.
+          Esta conta ainda não foi liberada. Peça ao administrador para liberar seu acesso.
         </p>
       )}
       <FormLogin />

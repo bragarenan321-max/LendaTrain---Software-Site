@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
-import { exigirAdmin } from "@/lib/admin";
+import { exigirAdmin, papelAtual } from "@/lib/admin";
 import { sair } from "@/app/login/actions";
 import { MenuAdmin } from "./MenuAdmin";
 import { ManterSessao } from "./ManterSessao";
@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: { default: "Painel", template: "%s ·
 
 export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
   await exigirAdmin();
+  const papel = await papelAtual();
   return (
     <div className="min-h-dvh bg-[#0b0b0b] md:grid md:grid-cols-[232px_1fr]">
       <ManterSessao />
@@ -22,7 +23,8 @@ export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
             <button type="submit" className="text-sm text-cinza hover:text-white">Sair</button>
           </form>
         </div>
-        <MenuAdmin />
+        <MenuAdmin tecnico={papel === "tecnico"} />
+        <p className="hidden px-5 pt-4 text-xs text-cinza md:block">{papel === "tecnico" ? "Administrador técnico" : "Professor"}</p>
         <form action={sair} className="mt-auto hidden px-5 py-6 md:block">
           <button type="submit" className="text-sm text-cinza hover:text-white">Sair do painel</button>
         </form>

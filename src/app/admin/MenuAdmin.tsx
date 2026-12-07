@@ -11,14 +11,14 @@ const ITENS = [
   { href: "/admin/configuracoes", rotulo: "Configurações" },
 ];
 
-export function MenuAdmin() {
+export function MenuAdmin({ tecnico }: { tecnico: boolean }) {
   const caminho = usePathname();
   const ativo = (href: string, exato?: boolean) =>
     exato ? caminho === href : caminho === href || caminho.startsWith(href + "/") ||
       (href === "/admin/alunos" && (caminho.startsWith("/admin/fichas") || caminho.startsWith("/admin/treinos")));
   return (
     <nav aria-label="Menu do painel" className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-3 md:pb-0">
-      {ITENS.map((i) => (
+      {(tecnico ? [...ITENS, { href: "/admin/equipe", rotulo: "Equipe", exato: false }] : ITENS).map((i) => (
         <Link
           key={i.href}
           href={i.href}

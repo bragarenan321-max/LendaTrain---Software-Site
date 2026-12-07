@@ -27,6 +27,20 @@ export const exigirAdmin = cache(async () => {
   return supabase;
 });
 
+/** Papel de quem está no painel: "tecnico" (administrador técnico) ou "professor". */
+export const papelAtual = cache(async (): Promise<"tecnico" | "professor"> => {
+  const supabase = await exigirAdmin();
+  const { data } = await supabase.rpc("meu_papel");
+  return data === "tecnico" ? "tecnico" : "professor";
+});
+
+/** Páginas exclusivas do administrador técnico. */
+export async function exigirTecnico() {
+  const supabase = await exigirAdmin();
+  if ((await papelAtual()) !== "tecnico") redirect("/admin");
+  return supabase;
+}
+
 /** Para ações (server actions): confirma o administrador sem redirecionar. */
 export async function clienteDeAcao() {
   const supabase = await criarClienteAdmin();

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "admins": {
                   Row: {
-                    "criado_em": string,"user_id": string
+                    "criado_em": string,"papel": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "criado_em"?: string,"user_id": string
+                    "criado_em"?: string,"papel"?: string,"user_id": string
                   }
                   Update: {
-                    "criado_em"?: string,"user_id"?: string
+                    "criado_em"?: string,"papel"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -326,6 +326,15 @@ isOneToOne: false
 "duplicar_treino":
 { Args: { "p_treino_id": string }; Returns: string
                            },
+"equipe_liberar_professor":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"equipe_listar":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"equipe_remover_professor":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "gerar_codigo":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -337,6 +346,12 @@ isOneToOne: false
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_tecnico":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"meu_papel":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "mover_treino":
 { Args: { "p_direcao": number,"p_treino_id": string }; Returns: undefined
