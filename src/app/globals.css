@@ -12,6 +12,8 @@
   --color-linha: #222222;
   --color-borda: #3a3a3a;
   --color-sucesso: #4ade80;
+  --color-verde: #15a34a;
+  --color-verde-escuro: #11803b;
   --font-sans: var(--fonte-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-titulo: var(--fonte-anton), Impact, "Arial Narrow", sans-serif;
 }
@@ -85,4 +87,61 @@
 
 @utility cartao-admin {
   @apply rounded-xl border border-linha bg-superficie p-5;
+}
+
+/* Transição "Iniciar treino" → ficha do treino (suave e curta) */
+@keyframes lt-sair {
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.985);
+    filter: blur(2px);
+  }
+}
+@keyframes lt-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lt-brilho {
+  0% {
+    box-shadow: 0 0 0 0 rgba(21, 163, 74, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(21, 163, 74, 0);
+  }
+}
+.lt-saindo {
+  animation: lt-sair 320ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.lt-entrando > * {
+  animation: lt-entrar 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lt-entrando > *:nth-child(2) { animation-delay: 70ms; }
+.lt-entrando > *:nth-child(3) { animation-delay: 140ms; }
+.lt-entrando > *:nth-child(4) { animation-delay: 210ms; }
+.lt-entrando > *:nth-child(n + 5) { animation-delay: 280ms; }
+.lt-pulso {
+  animation: lt-brilho 700ms ease-out;
+}
+@keyframes lt-descer {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.lt-entrando-cabecalho {
+  animation: lt-descer 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-saindo,
+  .lt-entrando > *,
+  .lt-entrando-cabecalho,
+  .lt-pulso {
+    animation: none !important;
+  }
 }

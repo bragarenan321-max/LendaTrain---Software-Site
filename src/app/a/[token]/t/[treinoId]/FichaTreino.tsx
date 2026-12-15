@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MidiaExercicio } from "@/components/Midia";
 import { ESCALA_PSE } from "@/lib/pse";
+import { FaixaReps } from "./Repeticoes";
 import type { ExercicioSessao, Sessao, SerieSessao } from "@/lib/tipos";
 
 type Valores = { carga: string; repeticoes: string; pse: string };
@@ -151,6 +152,17 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
   const [rede, setRede] = useState<EstadoRede>("salvo");
   const [pendentesIds, setPendentesIds] = useState<Set<string>>(new Set());
   const [confirmando, setConfirmando] = useState<number | null>(null);
+  // Acabou de tocar em "Iniciar treino": a ficha entra com uma animação suave (só uma vez)
+  const [entrada] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const sim = sessionStorage.getItem("lendatrain:entrada-animada") === "1";
+      sessionStorage.removeItem("lendatrain:entrada-animada");
+      return sim;
+    } catch {
+      return false;
+    }
+  });
 
   // ---------- Fila de envio (salvamento automático) ----------
   const [envio] = useState(
@@ -226,7 +238,7 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
 
   return (
     <main className="pb-[max(2rem,env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 flex flex-col gap-2.5 border-b border-linha bg-preto/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+      <header className={`sticky top-0 z-20 flex flex-col gap-2.5 ${entrada ? "lt-entrando-cabecalho" : ""} border-b border-linha bg-preto/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur`}>
         <div className="flex items-center gap-3">
           <Link
             href={`/a/${token}`}
@@ -238,6 +250,7 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
           </Link>
           <h1 className="titulo min-w-0 flex-1 truncate text-[28px] leading-none">{sessao.treino_nome}</h1>
           <div className="flex shrink-0 flex-col items-end">
+            <Cronometro inicio={sessao.iniciada_em} />
             <span className="text-[13px] font-semibold text-cinza">{feitas} de {total} séries</span>
             <IndicadorRede estado={rede} pendentes={pendentesIds.size} />
           </div>
@@ -247,7 +260,7 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
         </div>
       </header>
 
-      <div className="flex flex-col gap-8 px-4 pt-5">
+      <div className={`flex flex-col gap-8 px-4 pt-5 ${entrada ? "lt-entrando" : ""}`}>
         {sessao.exercicios.length === 0 && (
           <p className="rounded-2xl border border-linha bg-superficie p-6 text-center text-cinza">Este treino ainda não tem exercícios.</p>
         )}
@@ -287,9 +300,10 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
             void enviar();
             setConfirmando(Date.now());
           }}
-          className="titulo flex h-16 items-center justify-center rounded-2xl bg-vermelho text-[26px] tracking-wide active:bg-vermelho-escuro"
+          className="titulo flex h-20 items-center justify-center gap-3 rounded-2xl bg-verde text-[30px] tracking-wide shadow-[0_0_0_3px_rgba(21,163,74,0.25)] active:bg-verde-escuro"
         >
-          Finalizar treinamento
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+          Finalizar treino
         </button>
 
         <Recomecar token={token} sessaoId={sessao.id} />
@@ -314,6 +328,30 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
         />
       )}
     </main>
+  );
+}
+
+/** Tempo desde "Iniciar treino", atualizado a cada segundo. */
+function Cronometro({ inicio }: { inicio: string }) {
+  const [agora, setAgora] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setAgora(Date.now());
+    const primeiro = setTimeout(tick, 0);
+    const t = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(primeiro);
+      clearInterval(t);
+    };
+  }, []);
+  if (agora === null) return <span className="h-[18px]" />;
+  const seg = Math.max(0, Math.floor((agora - new Date(inicio).getTime()) / 1000));
+  const h = Math.floor(seg / 3600);
+  const mm = String(Math.floor((seg % 3600) / 60)).padStart(2, "0");
+  const ss = String(seg % 60).padStart(2, "0");
+  return (
+    <span className="font-mono text-[15px] font-bold tabular-nums text-white" aria-label="Tempo de treino">
+      ⏱ {h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`}
+    </span>
   );
 }
 
@@ -351,38 +389,9 @@ const CartaoExercicio = memo(function CartaoExercicio({
   onObs: (id: string, texto: string) => void;
   onSair: () => void;
 }) {
-  const orientacoes = [ex.instrucoes, ex.descricao].filter(Boolean);
-  const resumo = `${ex.series.length} série${ex.series.length === 1 ? "" : "s"}${ex.repeticoes ? ` · ${ex.repeticoes} repetições` : ""}`;
   return (
     <article className="flex flex-col gap-3.5" aria-labelledby={`ex-${ex.id}`}>
-      <div className="relative overflow-hidden rounded-[18px] border-[3px] border-vermelho bg-cartao">
-        <div className="h-[260px]">
-          <MidiaExercicio imagem_path={ex.imagem_path} video_path={ex.video_path} video_url={ex.video_url} nome={ex.nome} prioridade={indice === 0} />
-        </div>
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-[14px] bg-vermelho px-3.5 py-2.5 text-center shadow-lg">
-          <p id={`ex-${ex.id}`} className="titulo text-[21px] leading-tight">
-            {indice + 1} - {ex.nome}
-          </p>
-          <p className="text-sm font-semibold">{resumo}</p>
-        </div>
-      </div>
-
-      {(orientacoes.length > 0 || ex.observacoes_profissional) && (
-        <div className="flex flex-col gap-1.5 rounded-xl bg-superficie px-3.5 py-3 text-[14px] leading-relaxed text-[#c8c8c8]">
-          {orientacoes.map((o, k) => (
-            <p key={k} className="whitespace-pre-wrap">
-              {k === 0 && <strong className="text-white">Orientação: </strong>}
-              {o}
-            </p>
-          ))}
-          {ex.observacoes_profissional && (
-            <p className="whitespace-pre-wrap">
-              <strong className="text-white">Observação do treinador: </strong>
-              {ex.observacoes_profissional}
-            </p>
-          )}
-        </div>
-      )}
+      <TopoExercicio ex={ex} indice={indice} />
 
       <section className="flex flex-col gap-4 rounded-[18px] border-2 border-vermelho p-4">
         <h2 className="titulo text-[22px] leading-tight text-vermelho-texto">Anotação de cargas e repetições</h2>
@@ -404,6 +413,51 @@ const CartaoExercicio = memo(function CartaoExercicio({
     </article>
   );
 });
+
+/** Mídia, nome, séries e faixa de repetições do exercício (usado na prévia e no treino). */
+export function TopoExercicio({ ex, indice }: { ex: ExercicioSessao; indice: number }) {
+  const orientacoes = [ex.instrucoes, ex.descricao].filter(Boolean);
+  const nSeries = `${ex.series.length} série${ex.series.length === 1 ? "" : "s"}`;
+  return (
+    <>
+      <div className="relative overflow-hidden rounded-[18px] border-[3px] border-vermelho bg-cartao">
+        <div className="h-[260px]">
+          <MidiaExercicio imagem_path={ex.imagem_path} video_path={ex.video_path} video_url={ex.video_url} nome={ex.nome} prioridade={indice === 0} />
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-[14px] bg-vermelho px-3.5 py-2.5 text-center shadow-lg">
+          <p id={`ex-${ex.id}`} className="titulo text-[21px] leading-tight">
+            {indice + 1} - {ex.nome}
+          </p>
+          <div className="mt-1 flex items-baseline justify-center gap-3">
+            <span className="text-sm font-semibold">{nSeries}</span>
+            {ex.repeticoes && (
+              <>
+                <span aria-hidden="true" className="h-5 w-px self-center bg-white/50" />
+                <FaixaReps valor={ex.repeticoes} tamanho="exercicio" />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      {(orientacoes.length > 0 || ex.observacoes_profissional) && (
+        <div className="flex flex-col gap-1.5 rounded-xl bg-superficie px-3.5 py-3 text-[14px] leading-relaxed text-[#c8c8c8]">
+          {orientacoes.map((o, k) => (
+            <p key={k} className="whitespace-pre-wrap">
+              {k === 0 && <strong className="text-white">Orientação: </strong>}
+              {o}
+            </p>
+          ))}
+          {ex.observacoes_profissional && (
+            <p className="whitespace-pre-wrap">
+              <strong className="text-white">Observação do treinador: </strong>
+              {ex.observacoes_profissional}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
 
 function LinhaSerie({
   serie,
@@ -428,9 +482,9 @@ function LinhaSerie({
   return (
     <fieldset className="flex flex-col gap-2.5 border-b border-linha pb-4 last:border-b-0 last:pb-0">
       <legend className="sr-only">{titulo}</legend>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <p className="text-base font-bold" aria-hidden="true">{titulo}</p>
-        {serie.repeticoes_planejadas && <span className="shrink-0 text-xs text-cinza">{serie.repeticoes_planejadas} reps</span>}
+        <FaixaReps valor={serie.repeticoes_planejadas} />
       </div>
       {serie.observacoes_planejadas && <p className="-mt-1 text-[13px] text-cinza">{serie.observacoes_planejadas}</p>}
       <div className="grid grid-cols-2 gap-2.5">
@@ -581,7 +635,7 @@ function ConfirmarFinalizacao({
         {estado === "erro" && (
           <p role="alert" className="text-sm text-vermelho-texto">Sem conexão para finalizar. Seus dados estão guardados; tente de novo quando a internet voltar.</p>
         )}
-        <button type="button" disabled={estado === "enviando"} onClick={confirmar} className="titulo flex h-16 items-center justify-center rounded-2xl bg-vermelho text-[24px] disabled:opacity-60">
+        <button type="button" disabled={estado === "enviando"} onClick={confirmar} className="titulo flex h-16 items-center justify-center rounded-2xl bg-verde text-[24px] active:bg-verde-escuro disabled:opacity-60">
           {estado === "enviando" ? "Salvando…" : "Confirmar e gerar PDF"}
         </button>
         <button type="button" onClick={onVoltar} className="h-14 rounded-2xl border border-borda text-base font-semibold">

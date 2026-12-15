@@ -208,8 +208,8 @@ try {
   await a.getByLabel("Seu e-mail").fill(emailAluno);
   await a.getByLabel(/Código de acesso/).fill(codigoAluno === "000000" ? "111111" : "000000");
   await a.getByRole("button", { name: "Entrar" }).click();
-  await a.getByText("E-mail ou código incorretos.").waitFor();
-  ok(await a.getByText("E-mail ou código incorretos.").isVisible(), "código errado é recusado");
+  await a.getByText("E-mail, código ou senha incorretos.").waitFor();
+  ok(await a.getByText("E-mail, código ou senha incorretos.").isVisible(), "código errado é recusado");
   await a.getByLabel(/Código de acesso/).fill(codigoAluno);
   const t0 = Date.now();
   await a.getByRole("button", { name: "Entrar" }).click();
@@ -225,7 +225,21 @@ try {
 
   await a.getByRole("link", { name: new RegExp(TREINO) }).first().click();
   await a.waitForURL(/\/t\//, { waitUntil: "commit" });
-  ok(await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().isVisible(), "ficha do treino aberta");
+  const iniciarSessao = a.getByRole("button", { name: "Iniciar treino" }).first();
+  await iniciarSessao.waitFor();
+  ok(true, "treino abre em prévia com o botão Iniciar treino no topo");
+  ok((await a.getByText("Série 4A — Drop set").count()) === 1, "prévia mostra o treino completo (séries planejadas)");
+  ok((await a.locator("input").count()) === 0, "na prévia ainda não há campos para anotar");
+  ok((await a.locator("main video, main img, main iframe").count()) === 0, "prévia sem fotos/vídeos: só o treino detalhado");
+  ok(sql(`select count(*) from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "0", "só abrir o treino NÃO cria sessão nem começa a contar o tempo");
+  await a.screenshot({ path: `${FOTOS}/04b-aluno-previa.png` });
+  await a.reload();
+  ok(sql(`select count(*) from sessoes where aluno_id='${alunoId}'`) === "0", "recarregar a prévia também não cria sessão");
+  await a.getByRole("button", { name: "Iniciar treino" }).first().click();
+  await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().waitFor();
+  ok(await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().isVisible(), "Iniciar treino abre a ficha para anotar");
+  ok(await a.getByLabel("Tempo de treino").isVisible(), "cronômetro aparece no topo");
+  ok(sql(`select (contagem_iniciada and now() - iniciada_em < interval '30 seconds')::text from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "true", "o tempo começa a contar no toque em Iniciar treino");
   ok(await a.getByRole("group", { name: "Série 4A — Drop set" }).isVisible(), "aluno vê a nomenclatura exata das séries");
   const sessaoId = sql(`select id from sessoes where aluno_id='${alunoId}' and status='em_andamento'`);
   ok(/^[0-9a-f-]{36}$/.test(sessaoId), "sessão criada com cópia congelada da ficha");
@@ -264,7 +278,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/05-aluno-treino.png` });
 
   console.log("\n[8] Finalizar treinamento e PDF");
-  await a.getByRole("button", { name: "Finalizar treinamento" }).click();
+  await a.getByRole("button", { name: "Finalizar treino" }).click();
   const dlg = a.getByRole("dialog");
   await dlg.waitFor();
   ok(await dlg.getByText(/série está sem PSE/).isVisible(), "confirmação aponta série sem PSE");
@@ -272,6 +286,7 @@ try {
   await dlg.getByRole("button", { name: "Confirmar e gerar PDF" }).click();
   await a.waitForURL(/\/s\//, { waitUntil: "commit" });
   ok(sql(`select status from sessoes where id='${sessaoId}'`) === "finalizada", "sessão marcada como finalizada no banco");
+  ok(Number(sql(`select extract(epoch from finalizada_em - iniciada_em) from sessoes where id='${sessaoId}'`)) < 600, "duração registrada = do Iniciar ao Finalizar (minutos, não horas)");
   const baixar = a.getByRole("button", { name: "Baixar PDF" });
   await baixar.waitFor();
   await a.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Baixar PDF" && !b.disabled), null, { timeout: 30000 });
@@ -381,8 +396,8 @@ try {
   await a.getByLabel("Seu e-mail").fill(emailAluno);
   await a.getByLabel(/Código de acesso/).fill(codigoAluno);
   await a.getByRole("button", { name: "Entrar" }).click();
-  await a.getByText("E-mail ou código incorretos.").waitFor();
-  ok(await a.getByText("E-mail ou código incorretos.").isVisible(), "código antigo não entra mais");
+  await a.getByText("E-mail, código ou senha incorretos.").waitFor();
+  ok(await a.getByText("E-mail, código ou senha incorretos.").isVisible(), "código antigo não entra mais");
   await a.getByLabel(/Código de acesso/).fill(novoCodigo);
   await a.getByRole("button", { name: "Entrar" }).click();
   await a.waitForURL(novoLink, { waitUntil: "commit" });
@@ -393,10 +408,10 @@ try {
   await a.waitForURL(BASE + "/aluno", { waitUntil: "commit" });
   ok(await a.getByLabel("Seu e-mail").isVisible(), "sair deste aparelho volta para a entrada");
 
-  console.log("\n[12] Equipe: administrador técnico libera e remove professor");
+  console.log("\n[12] Equipe: conta Dev libera e remove professor");
   sql(`delete from admins where user_id = (select id from auth.users where email = 'intruso@teste.local')`);
   await p.goto(`${BASE}/admin/equipe`);
-  ok(await p.getByText("Administrador técnico", { exact: true }).first().isVisible(), "técnico vê o próprio papel");
+  ok(await p.getByText("Conta Dev", { exact: true }).first().isVisible(), "Dev vê o próprio papel");
   const linhaPendente = p.locator("li").filter({ hasText: "intruso@teste.local" });
   ok(await p.getByRole("heading", { name: "Aguardando liberação" }).isVisible() && (await linhaPendente.count()) === 1, "conta nova aparece aguardando liberação");
   p.once("dialog", (d) => d.accept());
@@ -411,10 +426,15 @@ try {
   await profe.waitForURL(BASE + "/admin", { waitUntil: "commit" });
   await profe.getByRole("link", { name: "Alunos" }).waitFor();
   ok(await profe.getByText("Professor", { exact: true }).isVisible(), "professor entra no painel");
-  ok((await profe.getByRole("link", { name: "Equipe" }).count()) === 0, "professor não vê o menu Equipe");
+  ok((await profe.getByRole("link", { name: "Dev", exact: true }).count()) === 0, "professor não vê o menu Dev");
   await profe.goto(`${BASE}/admin/equipe`);
   await profe.waitForURL(BASE + "/admin", { waitUntil: "commit" });
   ok(true, "professor que abre /admin/equipe é mandado de volta ao início");
+  for (const rota of ["/admin/dev", "/admin/dev/alunos", "/admin/dev/erros"]) {
+    await profe.goto(BASE + rota);
+    await profe.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  }
+  ok(true, "professor não abre nenhuma página da área Dev");
   ok(sql(`select count(*) from admins where papel='tecnico'`) === "1", "continua existindo um único administrador técnico");
   p.once("dialog", (d) => d.accept());
   await p.locator("li").filter({ hasText: "intruso@teste.local" }).getByRole("button", { name: "Remover acesso" }).click();
@@ -423,6 +443,106 @@ try {
   await profe.waitForURL(/erro=sem-acesso/, { waitUntil: "commit" });
   ok(await profe.getByText("Esta conta ainda não foi liberada").isVisible(), "acesso removido: professor é barrado na hora");
   await profe.context().close();
+
+  console.log("\n[13] Área Dev: diagnóstico, alunos, erros e criar professor");
+  await p.goto(`${BASE}/admin/dev`);
+  await p.getByRole("heading", { name: "Sinais de atenção" }).waitFor();
+  ok(await p.getByText("Alunos ativos", { exact: true }).isVisible(), "diagnóstico mostra os números gerais");
+  ok(await p.getByText("Plano gratuito do Supabase").isVisible(), "diagnóstico mostra o uso do plano gratuito");
+  await p.screenshot({ path: `${FOTOS}/09-dev-diagnostico.png`, fullPage: true });
+  await p.goto(`${BASE}/admin/dev/alunos`);
+  const linhaAluno = p.locator("tr").filter({ hasText: emailAluno.toLowerCase() });
+  ok((await linhaAluno.count()) === 1, "Dev vê todos os alunos com e-mail e situação");
+  const verComo = linhaAluno.getByRole("link", { name: /Ver como aluno/ });
+  if (await verComo.count()) ok((await verComo.getAttribute("href")).startsWith("/a/"), "Ver como aluno abre a área do aluno sem login dele");
+  await p.screenshot({ path: `${FOTOS}/10-dev-alunos.png` });
+  await fetch(`${BASE}/api/erro`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mensagem: `erro de teste ${sufixo}`, caminho: "/a/ABCDEFGHIJKLMNOPQRSTUVWX/t/1" }) });
+  await p.goto(`${BASE}/admin/dev/erros`);
+  ok(await p.getByText(`erro de teste ${sufixo}`).isVisible(), "erro enviado pela tela aparece em Erros registrados");
+  ok(sql(`select caminho from registro_erros where mensagem='erro de teste ${sufixo}'`) === "/a/…/t/1", "o código de acesso do aluno não é guardado no registro de erro");
+  const novoProf = `prof-${sufixo}@teste.local`;
+  await p.goto(`${BASE}/admin/equipe`);
+  await p.getByLabel("E-mail do professor").fill(novoProf);
+  await p.getByLabel(/Senha provisória/).fill("provisoria-123");
+  await p.getByRole("button", { name: "Criar e liberar" }).click();
+  await p.getByText(`Conta criada e liberada: ${novoProf}`).waitFor();
+  ok(sql(`select papel from admins a join auth.users u on u.id=a.user_id where u.email='${novoProf}'`) === "professor", "Dev cria professor direto pelo app");
+  const np = await (await browser.newContext()).newPage();
+  await np.goto(BASE + "/login");
+  await np.getByLabel("E-mail").fill(novoProf);
+  await np.getByLabel("Senha").fill("provisoria-123");
+  await np.getByRole("button", { name: "Entrar" }).click();
+  await np.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  await np.getByRole("link", { name: "Alunos" }).waitFor();
+  ok(true, "professor criado pelo Dev entra com a senha provisória");
+  await np.getByRole("button", { name: "Enviar feedback" }).filter({ visible: true }).first().click();
+  await np.getByRole("radio", { name: "Sugestão" }).click();
+  await np.getByLabel("Sua mensagem").fill(`sugestão do professor ${sufixo}`);
+  await np.getByRole("button", { name: "Enviar", exact: true }).click();
+  await np.getByText("Recebido!").waitFor();
+  ok(true, "professor envia feedback pelo painel");
+  await np.context().close();
+
+  console.log("\n[14] Feedback do aluno chega na área Dev");
+  const tokenAtual = sql(`select token from alunos where id='${alunoId}'`);
+  sql(`update alunos set status='ativo' where id='${alunoId}'`);
+  let rf = await fetch(`${BASE}/api/feedback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tokenAtual, tipo: "problema", mensagem: `problema do aluno ${sufixo}`, caminho: `/a/${tokenAtual}` }) });
+  ok(rf.status === 200, "aluno envia feedback com o código de acesso");
+  rf = await fetch(`${BASE}/api/feedback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "problema", mensagem: "anônimo" }) });
+  ok(rf.status >= 400, "sem login e sem código ninguém envia feedback");
+  ok(sql(`select caminho from feedbacks where mensagem='problema do aluno ${sufixo}'`) === "/a/…", "o código do aluno não fica guardado no feedback");
+  const restFb = await fetch("http://127.0.0.1:54321/rest/v1/feedbacks?select=mensagem", { headers: { apikey: anon } });
+  const corpoFb = await restFb.json();
+  ok(Array.isArray(corpoFb) ? corpoFb.length === 0 : restFb.status >= 400, "chave pública não lê os feedbacks");
+  await p.goto(`${BASE}/admin/dev/feedbacks`);
+  ok(await p.getByText(`problema do aluno ${sufixo}`).isVisible() && await p.getByText(`sugestão do professor ${sufixo}`).isVisible(), "Dev vê os feedbacks de aluno e professor");
+  ok(await p.getByLabel(/feedbacks novos/).first().isVisible(), "menu Dev mostra o contador de feedbacks novos");
+  await p.screenshot({ path: `${FOTOS}/11-dev-feedbacks.png` });
+  await p.locator("li").filter({ hasText: `problema do aluno ${sufixo}` }).getByRole("button", { name: "Resolvido" }).click();
+  await p.locator("li").filter({ hasText: `problema do aluno ${sufixo}` }).waitFor({ state: "detached" });
+  ok(sql(`select status from feedbacks where mensagem='problema do aluno ${sufixo}'`) === "resolvido", "Dev marca feedback como resolvido");
+
+  console.log("\n[15] Área Dev: resumo do dia, ações rápidas, histórico, segurança e backup");
+  await p.goto(`${BASE}/admin/dev`);
+  ok(await p.getByRole("heading", { name: "Resumo de hoje" }).isVisible(), "diagnóstico abre com o resumo de hoje");
+  // Treino esquecido aberto há 5 h → aparece com o botão Encerrar
+  const tk = sql(`select token from alunos where id='${alunoId}'`);
+  const trId = sql(`select t.id from treinos t join fichas f on f.id=t.ficha_id where f.aluno_id='${alunoId}' and f.ativa order by t.ordem limit 1`);
+  sql(`select public.aluno_iniciar_treino('${tk}', '${trId}')`);
+  sql(`alter table sessoes disable trigger sessoes_atualizado; update sessoes set iniciada_em = now() - interval '5 hours', atualizado_em = now() - interval '5 hours' where aluno_id='${alunoId}' and status='em_andamento'; alter table sessoes enable trigger sessoes_atualizado;`);
+  await p.reload();
+  const esquecido = p.locator("li").filter({ hasText: "iniciado em" }).filter({ hasText: ALUNO });
+  ok((await esquecido.count()) === 1, "treino esquecido aberto aparece nos sinais de atenção");
+  p.once("dialog", (d) => d.accept());
+  await esquecido.getByRole("button", { name: "Encerrar" }).click();
+  await esquecido.waitFor({ state: "detached" });
+  ok(sql(`select count(*) from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "0", "Dev encerra o treino esquecido com um clique");
+  await p.goto(`${BASE}/admin/dev/historico`);
+  ok(await p.getByText(`Aluno “${ALUNO}”`).first().isVisible(), "histórico mostra quem criou/alterou o aluno");
+  ok((await p.getByText(EMAIL, { exact: true }).count()) > 0, "histórico mostra o e-mail de quem fez a alteração");
+  await p.screenshot({ path: `${FOTOS}/12-dev-historico.png` });
+  await p.goto(`${BASE}/admin/dev/seguranca`);
+  ok(await p.getByRole("heading", { name: "Contas do painel e último acesso" }).isVisible(), "página de segurança mostra as contas e o último acesso");
+  ok(await p.getByText(/liberou|removeu/).first().isVisible(), "segurança mostra mudanças de acesso ao painel");
+  await p.goto(`${BASE}/admin/dev/backup`);
+  const [bk] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Baixar backup completo/ }).click()]);
+  const caminhoBk = `${FOTOS}/backup.json`;
+  await bk.saveAs(caminhoBk);
+  const backup = JSON.parse(readFileSync(caminhoBk, "utf8"));
+  ok(backup.tabelas.alunos.some((x) => x.nome === ALUNO) && backup.tabelas.sessao_series.length > 0, "backup completo tem alunos e séries realizadas");
+  ok(backup.tabelas.alunos.every((x) => !("token" in x) && !("codigo" in x)), "backup não leva códigos de acesso");
+  const [bc] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Alunos \(\.csv\)/ }).click()]);
+  await bc.saveAs(`${FOTOS}/alunos.csv`);
+  ok(readFileSync(`${FOTOS}/alunos.csv`, "utf8").includes(ALUNO), "planilha de alunos (.csv) baixa com os dados");
+  const pf = await (await browser.newContext()).newPage();
+  await pf.goto(BASE + "/login");
+  await pf.getByLabel("E-mail").fill(novoProf);
+  await pf.getByLabel("Senha").fill("provisoria-123");
+  await pf.getByRole("button", { name: "Entrar" }).click();
+  await pf.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  const r403 = await pf.request.get(`${BASE}/admin/dev/backup/baixar?formato=json`, { maxRedirects: 0 });
+  ok(r403.status() >= 300 && r403.status() < 400, "professor não consegue baixar o backup (é mandado de volta)");
+  await pf.context().close();
 
   console.log(`\nTODOS OS ${passos} TESTES PASSARAM`);
 } finally {

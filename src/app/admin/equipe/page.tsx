@@ -1,11 +1,13 @@
 import { Cabecalho } from "@/components/Cabecalho";
 import { exigirTecnico } from "@/lib/admin";
 import { formatarDataHora } from "@/lib/datas";
+import { AbasDev } from "../dev/AbasDev";
 import { BotaoEquipe } from "./BotaoEquipe";
+import { FormNovoProfessor } from "./FormNovoProfessor";
 
 type Conta = { id: string; email: string; criado_em: string; ultimo_acesso: string | null; papel: "tecnico" | "professor" | null; eu: boolean };
 
-const PAPEL = { tecnico: "Administrador técnico", professor: "Professor" } as const;
+const PAPEL = { tecnico: "Dev", professor: "Professor" } as const;
 
 export default async function Equipe() {
   const supabase = await exigirTecnico();
@@ -15,8 +17,13 @@ export default async function Equipe() {
   const ativas = contas.filter((c) => c.papel);
   return (
     <>
-      <Cabecalho titulo="Equipe" subtitulo="Quem pode entrar no painel" />
+      <Cabecalho titulo="Dev" subtitulo="Professores: quem pode entrar no painel" />
+      <AbasDev atual="/admin/equipe" />
       <div className="flex max-w-3xl flex-col gap-6">
+        <section className="cartao-admin">
+          <FormNovoProfessor />
+        </section>
+
         {pendentes.length > 0 && (
           <section className="cartao-admin flex flex-col gap-3 border-amber-400/40">
             <h2 className="titulo text-2xl text-vermelho-texto">Aguardando liberação</h2>
@@ -54,16 +61,12 @@ export default async function Equipe() {
         </section>
 
         <section className="cartao-admin flex flex-col gap-2 text-sm text-cinza">
-          <h2 className="titulo text-2xl text-vermelho-texto">Como incluir um professor</h2>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>
-              No Supabase, abra <strong className="text-white">Authentication → Users → Add user → Create new user</strong>, informe o
-              e-mail do professor e uma senha provisória, com <strong className="text-white">Auto Confirm User</strong> marcado.
-            </li>
-            <li>Volte aqui: a conta aparece em &quot;Aguardando liberação&quot;. Clique em &quot;Liberar como professor&quot;.</li>
-            <li>Entregue a senha provisória pessoalmente. O professor troca a senha em Configurações → Alterar minha senha.</li>
-          </ol>
-          <p>Ninguém consegue criar conta sozinho: o cadastro público está desligado e toda conta nova precisa da sua liberação.</p>
+          <h2 className="titulo text-2xl text-vermelho-texto">Como funciona</h2>
+          <p>
+            Professor criado aqui já entra no painel com o e-mail e a senha provisória. Ele vê e edita alunos, treinos, biblioteca e
+            histórico, mas não vê a área Dev. Ninguém consegue criar conta sozinho: o cadastro público está desligado.
+          </p>
+          <p>Contas criadas direto no Supabase aparecem em “Aguardando liberação” até você liberar.</p>
         </section>
       </div>
     </>

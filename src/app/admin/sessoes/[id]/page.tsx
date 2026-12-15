@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
 import { CompartilharPdf } from "@/components/CompartilharPdf";
 import { exigirAdmin } from "@/lib/admin";
-import { duracaoMin, formatarDataHora } from "@/lib/datas";
+import { duracaoMin, formatarDataHora, formatarDuracao } from "@/lib/datas";
 import { textoPse } from "@/lib/pse";
 import type { Sessao } from "@/lib/tipos";
 import { ExcluirSessao } from "./ExcluirSessao";
@@ -41,7 +41,7 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
         subtitulo={
           <>
             {sessao.status === "finalizada" ? `Finalizada em ${formatarDataHora(sessao.finalizada_em)}` : `Em andamento desde ${formatarDataHora(sessao.iniciada_em)}`}
-            {d !== null ? ` · ${d} min` : ""}
+            {d !== null ? ` · ${formatarDuracao(d)}` : ""}
             {sessao.ficha_nome ? ` · Ficha ${sessao.ficha_nome}` : ""}
           </>
         }
