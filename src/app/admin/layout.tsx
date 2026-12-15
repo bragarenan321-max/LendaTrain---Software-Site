@@ -24,7 +24,7 @@ export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
           </form>
         </div>
         <MenuAdmin tecnico={papel === "tecnico"} />
-        <p className="hidden px-5 pt-4 text-xs text-cinza md:block">{papel === "tecnico" ? "Administrador técnico" : "Professor"}</p>
+        <p className="hidden px-5 pt-4 text-xs text-cinza md:block">{papel === "tecnico" ? "Conta Dev" : "Professor"}</p>
         <form action={sair} className="mt-auto hidden px-5 py-6 md:block">
           <button type="submit" className="text-sm text-cinza hover:text-white">Sair do painel</button>
         </form>

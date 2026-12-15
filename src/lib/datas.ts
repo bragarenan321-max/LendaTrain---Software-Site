@@ -32,6 +32,15 @@ export function duracaoMin(inicio: string, fim: string | null): number | null {
   return min >= 0 ? min : null;
 }
 
+/** 45 → "45 min"; 85 → "1 h 25 min". */
+export function formatarDuracao(min: number | null | undefined): string {
+  if (min === null || min === undefined) return "—";
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")} min` : `${h} h`;
+}
+
 export function listarDias(dias: number[]): string {
   if (!dias?.length) return "";
   return [...dias].sort().map((d) => DIAS_CURTOS[d]).join(" · ");

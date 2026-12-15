@@ -91,7 +91,7 @@ export function AcessoAluno({
           <p className="text-[13px] text-cinza">
             {tecnico
               ? "Se o aluno esquecer a senha, redefina o acesso e entregue o código novo pessoalmente. Não existe recuperação por e-mail."
-              : "Se o aluno esquecer a senha, peça ao administrador técnico para redefinir o acesso."}
+              : "Se o aluno esquecer a senha, peça à conta Dev para redefinir o acesso."}
           </p>
         </>
       ) : (

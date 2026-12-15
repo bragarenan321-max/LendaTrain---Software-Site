@@ -37,6 +37,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"aluno_senhas": {
+                  Row: {
+                    "aluno_id": string,"hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aluno_id": string,"hash": string
+                  }
+                  Update: {
+                    "aluno_id"?: string,"hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aluno_senhas_aluno_id_fkey"
+      columns: ["aluno_id"]
+isOneToOne: true
+      referencedRelation: "alunos"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"aluno_tentativas": {
                   Row: {
                     "bloqueado_ate": string | null,"email": string,"falhas": number
@@ -127,6 +147,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"registro_erros": {
+                  Row: {
+                    "caminho": string | null,"criado_em": string,"detalhe": string | null,"id": number,"mensagem": string,"origem": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caminho"?: string | null,"criado_em"?: string,"detalhe"?: string | null,"id"?: never,"mensagem": string,"origem": string
+                  }
+                  Update: {
+                    "caminho"?: string | null,"criado_em"?: string,"detalhe"?: string | null,"id"?: never,"mensagem"?: string,"origem"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"series_planejadas": {
                   Row: {
                     "id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"ordem": number,"repeticoes": string | null,"treino_exercicio_id": string
@@ -189,14 +223,14 @@ isOneToOne: false
                   ]
                 },"sessoes": {
                   Row: {
-                    "aluno_id": string,"aluno_nome": string,"atualizado_em": string,"ficha_nome": string | null,"finalizada_em": string | null,"id": string,"iniciada_em": string,"observacoes_gerais": string | null,"status": Database["public"]['Enums']["sessao_status"],"treino_id": string | null,"treino_nome": string
+                    "aluno_id": string,"aluno_nome": string,"atualizado_em": string,"contagem_iniciada": boolean,"ficha_nome": string | null,"finalizada_em": string | null,"id": string,"iniciada_em": string,"observacoes_gerais": string | null,"status": Database["public"]['Enums']["sessao_status"],"treino_id": string | null,"treino_nome": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aluno_id": string,"aluno_nome": string,"atualizado_em"?: string,"ficha_nome"?: string | null,"finalizada_em"?: string | null,"id"?: string,"iniciada_em"?: string,"observacoes_gerais"?: string | null,"status"?: Database["public"]['Enums']["sessao_status"],"treino_id"?: string | null,"treino_nome": string
+                    "aluno_id": string,"aluno_nome": string,"atualizado_em"?: string,"contagem_iniciada"?: boolean,"ficha_nome"?: string | null,"finalizada_em"?: string | null,"id"?: string,"iniciada_em"?: string,"observacoes_gerais"?: string | null,"status"?: Database["public"]['Enums']["sessao_status"],"treino_id"?: string | null,"treino_nome": string
                   }
                   Update: {
-                    "aluno_id"?: string,"aluno_nome"?: string,"atualizado_em"?: string,"ficha_nome"?: string | null,"finalizada_em"?: string | null,"id"?: string,"iniciada_em"?: string,"observacoes_gerais"?: string | null,"status"?: Database["public"]['Enums']["sessao_status"],"treino_id"?: string | null,"treino_nome"?: string
+                    "aluno_id"?: string,"aluno_nome"?: string,"atualizado_em"?: string,"contagem_iniciada"?: boolean,"ficha_nome"?: string | null,"finalizada_em"?: string | null,"id"?: string,"iniciada_em"?: string,"observacoes_gerais"?: string | null,"status"?: Database["public"]['Enums']["sessao_status"],"treino_id"?: string | null,"treino_nome"?: string
                   }
                   Relationships: [
                     {
@@ -265,7 +299,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_aluno_do_token":
+            "_aluno_apagar_senha":
+{ Args: { "p_aluno_id": string }; Returns: undefined
+                           },
+"_aluno_do_token":
 { Args: { "p_token": string }; Returns: {
               "atualizado_em": string,
 "codigo": string,
@@ -285,6 +322,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_aluno_registrar_falha":
+{ Args: { "p_email": string }; Returns: undefined
+                           },
 "_config_json":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -297,20 +337,26 @@ isOneToOne: false
 "_sessao_json":
 { Args: { "p_sessao_id": string }; Returns: Json
                            },
+"_treino_previa_json":
+{ Args: { "p_treino_id": string }; Returns: Json
+                           },
 "aluno_abrir_treino":
 { Args: { "p_token": string,"p_treino_id": string }; Returns: Json
                            },
-"aluno_descartar":
-{ Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
-                           },
 "aluno_definir_senha":
 { Args: { "p_senha_atual": string,"p_senha_nova": string,"p_token": string }; Returns: Json
+                           },
+"aluno_descartar":
+{ Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
                            },
 "aluno_entrar":
 { Args: { "p_codigo": string,"p_email": string }; Returns: Json
                            },
 "aluno_finalizar":
 { Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
+                           },
+"aluno_iniciar_treino":
+{ Args: { "p_token": string,"p_treino_id": string }; Returns: Json
                            },
 "aluno_inicio":
 { Args: { "p_token": string }; Returns: Json
@@ -321,8 +367,23 @@ isOneToOne: false
 "aluno_sessao":
 { Args: { "p_sessao_id": string,"p_token": string }; Returns: Json
                            },
+"aluno_ver_treino":
+{ Args: { "p_token": string,"p_treino_id": string }; Returns: Json
+                           },
 "ativar_ficha":
 { Args: { "p_ficha_id": string }; Returns: undefined
+                           },
+"dev_alunos":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"dev_criar_professor":
+{ Args: { "p_email": string,"p_senha": string }; Returns: string
+                           },
+"dev_diagnostico":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"dev_limpar_erros":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "duplicar_ficha":
 { Args: { "p_aluno_destino": string,"p_ficha_id": string,"p_nome"?: string }; Returns: string
@@ -359,6 +420,9 @@ isOneToOne: false
                            },
 "mover_treino":
 { Args: { "p_direcao": number,"p_treino_id": string }; Returns: undefined
+                           },
+"registrar_erro":
+{ Args: { "p_caminho"?: string,"p_detalhe"?: string,"p_mensagem": string,"p_origem": string }; Returns: undefined
                            },
 "salvar_treino":
 { Args: { "p_dados": Json }; Returns: Json

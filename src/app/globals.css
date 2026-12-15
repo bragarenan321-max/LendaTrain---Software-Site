@@ -12,6 +12,8 @@
   --color-linha: #222222;
   --color-borda: #3a3a3a;
   --color-sucesso: #4ade80;
+  --color-verde: #15a34a;
+  --color-verde-escuro: #11803b;
   --font-sans: var(--fonte-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-titulo: var(--fonte-anton), Impact, "Arial Narrow", sans-serif;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Cabecalho } from "@/components/Cabecalho";
 import { exigirAdmin } from "@/lib/admin";
-import { duracaoMin, formatarDataHora } from "@/lib/datas";
+import { duracaoMin, formatarDataHora, formatarDuracao } from "@/lib/datas";
 
 const POR_PAGINA = 30;
 
@@ -55,7 +55,7 @@ export default async function Sessoes({ searchParams }: PageProps<"/admin/sessoe
                     <td className="px-5 py-3"><Link href={`/admin/sessoes/${s.id}`} className="font-semibold hover:text-vermelho-texto">{formatarDataHora(s.finalizada_em ?? s.iniciada_em)}</Link></td>
                     <td className="px-5 py-3"><Link href={`/admin/alunos/${s.aluno_id}`} className="hover:text-vermelho-texto">{s.aluno_nome}</Link></td>
                     <td className="px-5 py-3">{s.treino_nome}</td>
-                    <td className="px-5 py-3 text-cinza">{d !== null ? `${d} min` : "—"}</td>
+                    <td className="px-5 py-3 text-cinza">{formatarDuracao(d)}</td>
                     <td className="px-5 py-3">
                       {s.status === "finalizada" ? <span className="text-sucesso">Finalizada</span> : <span className="text-amber-300">Em andamento</span>}
                     </td>

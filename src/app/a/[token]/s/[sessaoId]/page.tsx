@@ -4,7 +4,7 @@ import { CompartilharPdf } from "@/components/CompartilharPdf";
 import { TelaErroAluno } from "@/components/ErroAluno";
 import { Logo } from "@/components/Logo";
 import { carregarSessao } from "@/lib/aluno";
-import { duracaoMin, formatarData, formatarHora } from "@/lib/datas";
+import { duracaoMin, formatarData, formatarDuracao, formatarHora } from "@/lib/datas";
 import { textoPse } from "@/lib/pse";
 
 export default async function ConclusaoTreino({ params, searchParams }: PageProps<"/a/[token]/s/[sessaoId]">) {
@@ -30,7 +30,7 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
         <h1 className="titulo text-[40px] leading-none">{novo ? "Treino salvo!" : "Relatório do treino"}</h1>
         <p className="text-cinza">
           {sessao.treino_nome} · {formatarData(data)} · {formatarHora(data)}
-          {d !== null ? ` · ${d} min` : ""}
+          {d !== null ? ` · ${formatarDuracao(d)}` : ""}
         </p>
       </div>
 

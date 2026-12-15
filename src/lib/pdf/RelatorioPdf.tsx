@@ -1,5 +1,5 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { duracaoMin, formatarData, formatarHora } from "@/lib/datas";
+import { duracaoMin, formatarData, formatarDuracao, formatarHora } from "@/lib/datas";
 import { textoPse } from "@/lib/pse";
 import type { Sessao } from "@/lib/tipos";
 
@@ -76,7 +76,7 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
     ["Treino", sessao.treino_nome],
     ["Data", formatarData(data)],
     ["Horário", `${formatarHora(sessao.iniciada_em)}${sessao.finalizada_em ? ` – ${formatarHora(sessao.finalizada_em)}` : ""}`],
-    ["Duração", duracao !== null ? `${duracao} min` : "—"],
+    ["Duração", formatarDuracao(duracao)],
     ["Séries registradas", `${preenchidas} de ${total}`],
   ];
 
