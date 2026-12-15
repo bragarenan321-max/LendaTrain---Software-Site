@@ -39,3 +39,14 @@ export async function mudarStatusFeedback(id: string, status: "novo" | "visto" |
   revalidatePath("/admin", "layout");
   return { ok: !error };
 }
+
+export async function acaoSessaoDev(id: string, acao: "encerrar" | "corrigir"): Promise<{ ok: boolean; erro?: string }> {
+  const supabase = await clienteDeAcao();
+  const { error } =
+    acao === "encerrar"
+      ? await supabase.rpc("dev_encerrar_sessao", { p_sessao_id: id })
+      : await supabase.rpc("dev_corrigir_duracao", { p_sessao_id: id });
+  revalidatePath("/admin/dev");
+  if (error) return { ok: false, erro: error.message.includes("sem_anotacoes") ? "Sem séries anotadas: não dá para calcular." : "Não foi possível." };
+  return { ok: true };
+}

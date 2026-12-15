@@ -502,6 +502,48 @@ try {
   await p.locator("li").filter({ hasText: `problema do aluno ${sufixo}` }).waitFor({ state: "detached" });
   ok(sql(`select status from feedbacks where mensagem='problema do aluno ${sufixo}'`) === "resolvido", "Dev marca feedback como resolvido");
 
+  console.log("\n[15] Área Dev: resumo do dia, ações rápidas, histórico, segurança e backup");
+  await p.goto(`${BASE}/admin/dev`);
+  ok(await p.getByRole("heading", { name: "Resumo de hoje" }).isVisible(), "diagnóstico abre com o resumo de hoje");
+  // Treino esquecido aberto há 5 h → aparece com o botão Encerrar
+  const tk = sql(`select token from alunos where id='${alunoId}'`);
+  const trId = sql(`select t.id from treinos t join fichas f on f.id=t.ficha_id where f.aluno_id='${alunoId}' and f.ativa order by t.ordem limit 1`);
+  sql(`select public.aluno_iniciar_treino('${tk}', '${trId}')`);
+  sql(`alter table sessoes disable trigger sessoes_atualizado; update sessoes set iniciada_em = now() - interval '5 hours', atualizado_em = now() - interval '5 hours' where aluno_id='${alunoId}' and status='em_andamento'; alter table sessoes enable trigger sessoes_atualizado;`);
+  await p.reload();
+  const esquecido = p.locator("li").filter({ hasText: "iniciado em" }).filter({ hasText: ALUNO });
+  ok((await esquecido.count()) === 1, "treino esquecido aberto aparece nos sinais de atenção");
+  p.once("dialog", (d) => d.accept());
+  await esquecido.getByRole("button", { name: "Encerrar" }).click();
+  await esquecido.waitFor({ state: "detached" });
+  ok(sql(`select count(*) from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "0", "Dev encerra o treino esquecido com um clique");
+  await p.goto(`${BASE}/admin/dev/historico`);
+  ok(await p.getByText(`Aluno “${ALUNO}”`).first().isVisible(), "histórico mostra quem criou/alterou o aluno");
+  ok((await p.getByText(EMAIL, { exact: true }).count()) > 0, "histórico mostra o e-mail de quem fez a alteração");
+  await p.screenshot({ path: `${FOTOS}/12-dev-historico.png` });
+  await p.goto(`${BASE}/admin/dev/seguranca`);
+  ok(await p.getByRole("heading", { name: "Contas do painel e último acesso" }).isVisible(), "página de segurança mostra as contas e o último acesso");
+  ok(await p.getByText(/liberou|removeu/).first().isVisible(), "segurança mostra mudanças de acesso ao painel");
+  await p.goto(`${BASE}/admin/dev/backup`);
+  const [bk] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Baixar backup completo/ }).click()]);
+  const caminhoBk = `${FOTOS}/backup.json`;
+  await bk.saveAs(caminhoBk);
+  const backup = JSON.parse(readFileSync(caminhoBk, "utf8"));
+  ok(backup.tabelas.alunos.some((x) => x.nome === ALUNO) && backup.tabelas.sessao_series.length > 0, "backup completo tem alunos e séries realizadas");
+  ok(backup.tabelas.alunos.every((x) => !("token" in x) && !("codigo" in x)), "backup não leva códigos de acesso");
+  const [bc] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Alunos \(\.csv\)/ }).click()]);
+  await bc.saveAs(`${FOTOS}/alunos.csv`);
+  ok(readFileSync(`${FOTOS}/alunos.csv`, "utf8").includes(ALUNO), "planilha de alunos (.csv) baixa com os dados");
+  const pf = await (await browser.newContext()).newPage();
+  await pf.goto(BASE + "/login");
+  await pf.getByLabel("E-mail").fill(novoProf);
+  await pf.getByLabel("Senha").fill("provisoria-123");
+  await pf.getByRole("button", { name: "Entrar" }).click();
+  await pf.waitForURL(BASE + "/admin", { waitUntil: "commit" });
+  const r403 = await pf.request.get(`${BASE}/admin/dev/backup/baixar?formato=json`, { maxRedirects: 0 });
+  ok(r403.status() >= 300 && r403.status() < 400, "professor não consegue baixar o backup (é mandado de volta)");
+  await pf.context().close();
+
   console.log(`\nTODOS OS ${passos} TESTES PASSARAM`);
 } finally {
   await browser.close();

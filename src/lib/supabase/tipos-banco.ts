@@ -85,6 +85,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"auditoria": {
+                  Row: {
+                    "acao": string,"campos": (string)[] | null,"criado_em": string,"id": number,"nome": string | null,"quem": string | null,"registro_id": string | null,"tabela": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acao": string,"campos"?: (string)[] | null,"criado_em"?: string,"id"?: never,"nome"?: string | null,"quem"?: string | null,"registro_id"?: string | null,"tabela": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "acao"?: string,"campos"?: (string)[] | null,"criado_em"?: string,"id"?: never,"nome"?: string | null,"quem"?: string | null,"registro_id"?: string | null,"tabela"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"configuracoes": {
                   Row: {
                     "atualizado_em": string,"id": boolean,"nome_profissional": string | null,"whatsapp": string | null
@@ -402,17 +416,29 @@ isOneToOne: false
 "dev_alunos":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"dev_corrigir_duracao":
+{ Args: { "p_sessao_id": string }; Returns: undefined
+                           },
 "dev_criar_professor":
 { Args: { "p_email": string,"p_senha": string }; Returns: string
                            },
 "dev_diagnostico":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"dev_encerrar_sessao":
+{ Args: { "p_sessao_id": string }; Returns: undefined
+                           },
 "dev_feedback_status":
 { Args: { "p_id": string,"p_status": string }; Returns: undefined
                            },
 "dev_limpar_erros":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"dev_resumo_dia":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"dev_seguranca":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "duplicar_ficha":
 { Args: { "p_aluno_destino": string,"p_ficha_id": string,"p_nome"?: string }; Returns: string

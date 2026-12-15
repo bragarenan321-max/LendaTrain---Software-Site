@@ -4,7 +4,10 @@ const ABAS = [
   { href: "/admin/dev", rotulo: "Diagnóstico" },
   { href: "/admin/dev/alunos", rotulo: "Todos os alunos" },
   { href: "/admin/dev/feedbacks", rotulo: "Feedbacks" },
-  { href: "/admin/dev/erros", rotulo: "Erros registrados" },
+  { href: "/admin/dev/erros", rotulo: "Erros" },
+  { href: "/admin/dev/historico", rotulo: "Histórico de alterações" },
+  { href: "/admin/dev/seguranca", rotulo: "Segurança" },
+  { href: "/admin/dev/backup", rotulo: "Backup" },
   { href: "/admin/equipe", rotulo: "Professores" },
 ];
 

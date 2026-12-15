@@ -4,10 +4,20 @@ import { Cabecalho } from "@/components/Cabecalho";
 import { exigirTecnico } from "@/lib/admin";
 import { formatarDataHora, formatarDuracao } from "@/lib/datas";
 import { AbasDev } from "./AbasDev";
+import { BotaoSessaoDev } from "./BotaoSessaoDev";
 
 export const metadata: Metadata = { title: "Dev" };
 
 type Item = Record<string, string | number | null>;
+type Resumo = {
+  treinos: { id: string; aluno: string; treino: string; minutos: number; quando: string }[];
+  em_andamento: number;
+  alunos_distintos: number;
+  feedbacks_novos: number;
+  erros: number;
+  alteracoes: number;
+  acessos_painel: number;
+};
 type Diagnostico = {
   gerado_em: string;
   numeros: Record<string, number | null>;
@@ -31,7 +41,8 @@ const NUMEROS: [string, string][] = [
 
 export default async function PaginaDev() {
   const supabase = await exigirTecnico();
-  const { data, error } = await supabase.rpc("dev_diagnostico");
+  const [{ data, error }, { data: resumoDados }] = await Promise.all([supabase.rpc("dev_diagnostico"), supabase.rpc("dev_resumo_dia")]);
+  const r = (resumoDados ?? null) as unknown as Resumo | null;
   if (error || !data) {
     return (
       <>
@@ -53,9 +64,12 @@ export default async function PaginaDev() {
       explica: "Iniciados há mais de 4 h sem nenhuma anotação nova. O aluno provavelmente esqueceu de tocar em “Finalizar treino”.",
       grave: true,
       linha: (i) => (
-        <Link href={`/admin/sessoes/${i.id}`} className="hover:text-white">
-          <strong className="text-white">{i.aluno}</strong> · {i.treino} · iniciado em {formatarDataHora(String(i.quando))}
-        </Link>
+        <>
+          <Link href={`/admin/sessoes/${i.id}`} className="hover:text-white">
+            <strong className="text-white">{i.aluno}</strong> · {i.treino} · iniciado em {formatarDataHora(String(i.quando))}
+          </Link>
+          <BotaoSessaoDev id={String(i.id)} acao="encerrar" />
+        </>
       ),
     },
     {
@@ -63,9 +77,12 @@ export default async function PaginaDev() {
       titulo: "Treinos com duração acima de 3 h",
       explica: "Quase sempre são registros de antes da correção do cronômetro (contava desde a abertura do treino).",
       linha: (i) => (
-        <Link href={`/admin/sessoes/${i.id}`} className="hover:text-white">
-          <strong className="text-white">{i.aluno}</strong> · {i.treino} · {formatarDuracao(Number(i.minutos))} · {formatarDataHora(String(i.quando))}
-        </Link>
+        <>
+          <Link href={`/admin/sessoes/${i.id}`} className="hover:text-white">
+            <strong className="text-white">{i.aluno}</strong> · {i.treino} · {formatarDuracao(Number(i.minutos))} · {formatarDataHora(String(i.quando))}
+          </Link>
+          <BotaoSessaoDev id={String(i.id)} acao="corrigir" />
+        </>
       ),
     },
     {
@@ -131,6 +148,30 @@ export default async function PaginaDev() {
       <Cabecalho titulo="Dev" subtitulo={`Área técnica · atualizado em ${formatarDataHora(d.gerado_em)}`} />
       <AbasDev atual="/admin/dev" />
       <div className="flex max-w-5xl flex-col gap-6">
+        {r && (
+          <section className="cartao-admin flex flex-col gap-3 border-verde/60" aria-label="Resumo de hoje">
+            <h2 className="titulo text-2xl text-sucesso">Resumo de hoje</h2>
+            <p className="text-[15px]">
+              <strong>{r.treinos.length}</strong> treino{r.treinos.length === 1 ? "" : "s"} finalizado{r.treinos.length === 1 ? "" : "s"} por{" "}
+              <strong>{r.alunos_distintos}</strong> aluno{r.alunos_distintos === 1 ? "" : "s"} · <strong>{r.em_andamento}</strong> em andamento agora ·{" "}
+              <Link href="/admin/dev/feedbacks" className="underline-offset-2 hover:underline"><strong>{r.feedbacks_novos}</strong> feedback{r.feedbacks_novos === 1 ? "" : "s"}</Link> ·{" "}
+              <Link href="/admin/dev/erros" className="underline-offset-2 hover:underline"><strong>{r.erros}</strong> erro{r.erros === 1 ? "" : "s"}</Link> ·{" "}
+              <Link href="/admin/dev/historico" className="underline-offset-2 hover:underline"><strong>{r.alteracoes}</strong> alteraç{r.alteracoes === 1 ? "ão" : "ões"}</Link> ·{" "}
+              <strong>{r.acessos_painel}</strong> acesso{r.acessos_painel === 1 ? "" : "s"} ao painel
+            </p>
+            {r.treinos.length > 0 && (
+              <ul className="flex flex-col gap-1 text-sm text-cinza">
+                {r.treinos.slice(0, 15).map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/admin/sessoes/${t.id}`} className="hover:text-white">
+                      <strong className="text-white">{t.aluno}</strong> · {t.treino} · {formatarDuracao(t.minutos)} · {formatarDataHora(t.quando)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {NUMEROS.map(([k, rotulo]) => (
             <div key={k} className={`cartao-admin flex flex-col gap-1 ${k === "erros_24h" && (n[k] ?? 0) > 0 ? "border-vermelho" : ""}`}>
