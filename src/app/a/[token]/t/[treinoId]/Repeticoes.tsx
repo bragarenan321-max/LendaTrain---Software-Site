@@ -10,7 +10,7 @@ export function FaixaReps({ valor, tamanho = "serie" }: { valor: string | null |
   if (!r) return null;
   if (tamanho === "exercicio")
     return (
-      <p className="titulo leading-none">
+      <p className="titulo shrink-0 leading-none whitespace-nowrap">
         <span className="text-[34px]">{r.faixa}</span> <span className="text-[18px]">{r.sufixo}</span>
       </p>
     );

@@ -225,20 +225,21 @@ try {
 
   await a.getByRole("link", { name: new RegExp(TREINO) }).first().click();
   await a.waitForURL(/\/t\//, { waitUntil: "commit" });
-  const iniciarSessao = a.getByRole("button", { name: "Iniciar sessão" }).first();
+  const iniciarSessao = a.getByRole("button", { name: "Iniciar treino" }).first();
   await iniciarSessao.waitFor();
-  ok(true, "treino abre em prévia com o botão Iniciar sessão no topo");
+  ok(true, "treino abre em prévia com o botão Iniciar treino no topo");
   ok((await a.getByText("Série 4A — Drop set").count()) === 1, "prévia mostra o treino completo (séries planejadas)");
   ok((await a.locator("input").count()) === 0, "na prévia ainda não há campos para anotar");
+  ok((await a.locator("main video, main img, main iframe").count()) === 0, "prévia sem fotos/vídeos: só o treino detalhado");
   ok(sql(`select count(*) from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "0", "só abrir o treino NÃO cria sessão nem começa a contar o tempo");
   await a.screenshot({ path: `${FOTOS}/04b-aluno-previa.png` });
   await a.reload();
   ok(sql(`select count(*) from sessoes where aluno_id='${alunoId}'`) === "0", "recarregar a prévia também não cria sessão");
-  await a.getByRole("button", { name: "Iniciar sessão" }).first().click();
+  await a.getByRole("button", { name: "Iniciar treino" }).first().click();
   await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().waitFor();
-  ok(await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().isVisible(), "Iniciar sessão abre a ficha para anotar");
+  ok(await a.getByRole("heading", { name: "Anotação de cargas e repetições" }).first().isVisible(), "Iniciar treino abre a ficha para anotar");
   ok(await a.getByLabel("Tempo de treino").isVisible(), "cronômetro aparece no topo");
-  ok(sql(`select (contagem_iniciada and now() - iniciada_em < interval '30 seconds')::text from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "true", "o tempo começa a contar no toque em Iniciar sessão");
+  ok(sql(`select (contagem_iniciada and now() - iniciada_em < interval '30 seconds')::text from sessoes where aluno_id='${alunoId}' and status='em_andamento'`) === "true", "o tempo começa a contar no toque em Iniciar treino");
   ok(await a.getByRole("group", { name: "Série 4A — Drop set" }).isVisible(), "aluno vê a nomenclatura exata das séries");
   const sessaoId = sql(`select id from sessoes where aluno_id='${alunoId}' and status='em_andamento'`);
   ok(/^[0-9a-f-]{36}$/.test(sessaoId), "sessão criada com cópia congelada da ficha");

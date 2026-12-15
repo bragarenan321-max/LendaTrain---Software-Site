@@ -35,7 +35,7 @@ export default async function DevAlunos() {
       <AbasDev atual="/admin/dev/alunos" />
       <p className="mb-4 max-w-3xl text-[13px] text-cinza">
         <strong className="text-white">Ver como aluno</strong> abre a área do aluno exatamente como ele vê, sem precisar do e-mail ou da senha dele.
-        Só olhe: se tocar em “Iniciar sessão” lá, um treino entra no histórico do aluno.
+        Só olhe: se tocar em “Iniciar treino” lá, um treino entra no histórico do aluno.
       </p>
       <div className="overflow-x-auto rounded-xl border border-linha bg-superficie">
         <table className="w-full min-w-[860px] text-left text-sm">

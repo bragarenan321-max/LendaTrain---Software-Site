@@ -320,7 +320,7 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
   );
 }
 
-/** Tempo desde "Iniciar sessão", atualizado a cada segundo. */
+/** Tempo desde "Iniciar treino", atualizado a cada segundo. */
 function Cronometro({ inicio }: { inicio: string }) {
   const [agora, setAgora] = useState<number | null>(null);
   useEffect(() => {

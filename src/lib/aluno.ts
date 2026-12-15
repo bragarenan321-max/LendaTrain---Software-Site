@@ -31,7 +31,7 @@ export const carregarInicio = cache(async (token: string): Promise<{ dados?: Ini
 export async function abrirTreino(token: string, treinoId: string): Promise<{ dados?: Sessao; erro?: ErroAluno }> {
   if (!tokenValido(token)) return { erro: "link_invalido" };
   if (!UUID.test(treinoId)) return { erro: "treino_nao_encontrado" };
-  // Só mostra o treino (prévia) ou a sessão já iniciada. O cronômetro começa em "Iniciar sessão".
+  // Só mostra o treino (prévia) ou a sessão já iniciada. O cronômetro começa em "Iniciar treino".
   const { data, error } = await criarClienteAluno().rpc("aluno_ver_treino", { p_token: token, p_treino_id: treinoId });
   if (error) return { erro: tipoErro(error.message, "treino") };
   const sessao = data as Sessao;

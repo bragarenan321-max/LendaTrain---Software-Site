@@ -33,7 +33,7 @@ export type Sessao = {
   aluno_nome: string;
   ficha_nome: string | null;
   treino_nome: string;
-  /** "previa" = o aluno só está vendo o treino; ainda não apertou "Iniciar sessão". */
+  /** "previa" = o aluno só está vendo o treino; ainda não apertou "Iniciar treino". */
   status: "previa" | "em_andamento" | "finalizada";
   iniciada_em: string;
   finalizada_em: string | null;

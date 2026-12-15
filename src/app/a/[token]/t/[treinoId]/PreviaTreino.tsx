@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Sessao } from "@/lib/tipos";
-import { TopoExercicio } from "./FichaTreino";
 import { FaixaReps } from "./Repeticoes";
 
 /**
  * Prévia do treino: o aluno vê tudo o que vai fazer, sem cronômetro.
- * O tempo só começa a contar quando ele toca em "Iniciar sessão".
+ * Sem fotos nem vídeos aqui: só a lista completa e detalhada.
+ * O tempo só começa a contar quando ele toca em "Iniciar treino".
  */
 export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao }) {
   const router = useRouter();
@@ -38,14 +38,14 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
       type="button"
       onClick={iniciar}
       disabled={estado === "iniciando"}
-      className={`titulo flex items-center justify-center gap-3 rounded-2xl bg-vermelho tracking-wide active:bg-vermelho-escuro disabled:opacity-60 ${
+      className={`titulo flex items-center justify-center gap-3 rounded-2xl bg-verde tracking-wide active:bg-verde-escuro disabled:opacity-60 ${
         grande ? "h-20 w-full text-[32px]" : "h-11 shrink-0 px-4 text-[18px]"
       }`}
     >
       {grande && (
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
       )}
-      {estado === "iniciando" ? "Iniciando…" : grande ? "Iniciar sessão" : "Iniciar"}
+      {estado === "iniciando" ? "Iniciando…" : grande ? "Iniciar treino" : "Iniciar"}
     </button>
   );
 
@@ -60,10 +60,10 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
       </header>
 
       <div className="flex flex-col gap-8 px-4 pt-5">
-        <section className="flex flex-col gap-3 rounded-[18px] border-2 border-vermelho bg-superficie p-4" aria-label="Iniciar sessão">
+        <section className="flex flex-col gap-3 rounded-[18px] border-2 border-verde/60 bg-superficie p-4" aria-label="Iniciar treino">
           {botao(true)}
           <p className="text-center text-[14px] text-cinza">
-            Olhe o treino com calma. O tempo só começa a contar quando você tocar em <strong className="text-white">Iniciar sessão</strong>.
+            Olhe o treino com calma. O tempo só começa a contar quando você tocar em <strong className="text-white">Iniciar treino</strong>.
           </p>
           {estado === "erro" && (
             <p role="alert" className="text-center text-sm text-vermelho-texto">Sem conexão para iniciar. Verifique a internet e tente de novo.</p>
@@ -73,27 +73,57 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
         {sessao.exercicios.length === 0 && (
           <p className="rounded-2xl border border-linha bg-superficie p-6 text-center text-cinza">Este treino ainda não tem exercícios.</p>
         )}
-        {sessao.exercicios.map((ex, i) => (
-          <article key={ex.id} className="flex flex-col gap-3.5" aria-labelledby={`ex-${ex.id}`}>
-            <TopoExercicio ex={ex} indice={i} />
-            {ex.series.length > 0 && (
-              <ul className="flex flex-col divide-y divide-linha rounded-[18px] border-2 border-vermelho/60 px-4">
-                {ex.series.map((s, j) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="text-base font-bold">
-                        Série {s.identificacao || j + 1}
-                        {s.nome ? ` — ${s.nome}` : ""}
-                      </p>
-                      {s.observacoes_planejadas && <p className="text-[13px] text-cinza">{s.observacoes_planejadas}</p>}
-                    </div>
-                    <FaixaReps valor={s.repeticoes_planejadas} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </article>
-        ))}
+        {sessao.exercicios.length > 0 && (
+          <h2 className="titulo -mb-4 text-[26px] leading-none">
+            Seu treino <span className="text-cinza">· {sessao.exercicios.length} exercício{sessao.exercicios.length === 1 ? "" : "s"}</span>
+          </h2>
+        )}
+        {sessao.exercicios.map((ex, i) => {
+          const orientacoes = [ex.instrucoes, ex.descricao].filter(Boolean);
+          return (
+            <article key={ex.id} className="overflow-hidden rounded-[18px] border-2 border-vermelho bg-superficie" aria-labelledby={`ex-${ex.id}`}>
+              <div className="flex items-center justify-between gap-3 bg-vermelho px-4 py-3">
+                <div className="min-w-0">
+                  <p id={`ex-${ex.id}`} className="titulo text-[22px] leading-tight">{i + 1} - {ex.nome}</p>
+                  <p className="text-sm font-semibold">{ex.series.length} série{ex.series.length === 1 ? "" : "s"}</p>
+                </div>
+                <FaixaReps valor={ex.repeticoes} tamanho="exercicio" />
+              </div>
+              {(orientacoes.length > 0 || ex.observacoes_profissional) && (
+                <div className="flex flex-col gap-1.5 border-b border-linha px-4 py-3 text-[14px] leading-relaxed text-[#c8c8c8]">
+                  {orientacoes.map((o, k) => (
+                    <p key={k} className="whitespace-pre-wrap">
+                      {k === 0 && <strong className="text-white">Orientação: </strong>}
+                      {o}
+                    </p>
+                  ))}
+                  {ex.observacoes_profissional && (
+                    <p className="whitespace-pre-wrap">
+                      <strong className="text-white">Observação do treinador: </strong>
+                      {ex.observacoes_profissional}
+                    </p>
+                  )}
+                </div>
+              )}
+              {ex.series.length > 0 && (
+                <ul className="flex flex-col divide-y divide-linha px-4">
+                  {ex.series.map((s, j) => (
+                    <li key={s.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="text-base font-bold">
+                          Série {s.identificacao || j + 1}
+                          {s.nome ? ` — ${s.nome}` : ""}
+                        </p>
+                        {s.observacoes_planejadas && <p className="text-[13px] text-cinza">{s.observacoes_planejadas}</p>}
+                      </div>
+                      <FaixaReps valor={s.repeticoes_planejadas} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        })}
 
         {sessao.exercicios.length > 0 && botao(true)}
       </div>
