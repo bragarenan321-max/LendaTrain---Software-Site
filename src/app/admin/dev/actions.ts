@@ -31,3 +31,11 @@ export async function limparErros(): Promise<{ ok: boolean }> {
   revalidatePath("/admin/dev/erros");
   return { ok: !error };
 }
+
+export async function mudarStatusFeedback(id: string, status: "novo" | "visto" | "resolvido"): Promise<{ ok: boolean }> {
+  const supabase = await clienteDeAcao();
+  const { error } = await supabase.rpc("dev_feedback_status", { p_id: id, p_status: status });
+  revalidatePath("/admin/dev/feedbacks");
+  revalidatePath("/admin", "layout");
+  return { ok: !error };
+}

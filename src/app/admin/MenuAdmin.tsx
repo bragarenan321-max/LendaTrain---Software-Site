@@ -11,7 +11,7 @@ const ITENS = [
   { href: "/admin/configuracoes", rotulo: "Configurações" },
 ];
 
-export function MenuAdmin({ tecnico }: { tecnico: boolean }) {
+export function MenuAdmin({ tecnico, feedbacksNovos = 0 }: { tecnico: boolean; feedbacksNovos?: number }) {
   const caminho = usePathname();
   const ativo = (href: string, exato?: boolean) =>
     exato ? caminho === href : caminho === href || caminho.startsWith(href + "/") ||
@@ -29,6 +29,11 @@ export function MenuAdmin({ tecnico }: { tecnico: boolean }) {
           }`}
         >
           {i.rotulo}
+          {i.href === "/admin/dev" && feedbacksNovos > 0 && (
+            <span className="ml-2 rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold text-black" aria-label={`${feedbacksNovos} feedbacks novos`}>
+              {feedbacksNovos}
+            </span>
+          )}
         </Link>
       ))}
     </nav>

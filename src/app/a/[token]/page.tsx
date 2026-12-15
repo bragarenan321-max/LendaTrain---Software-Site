@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { BotaoFeedback } from "@/components/BotaoFeedback";
 import { TelaErroAluno } from "@/components/ErroAluno";
 import { Logo } from "@/components/Logo";
 import { carregarInicio } from "@/lib/aluno";
@@ -86,6 +87,7 @@ export default async function InicioAluno({ params, searchParams }: PageProps<"/
         </section>
       )}
       <div className="mt-4 flex flex-col items-center gap-3">
+        <BotaoFeedback token={token} />
         {dados.senha_definida && (
           <Link href={`/a/${token}/senha`} prefetch={false} className="text-[13px] text-cinza underline underline-offset-4">
             Trocar senha

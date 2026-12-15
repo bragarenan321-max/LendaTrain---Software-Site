@@ -475,7 +475,32 @@ try {
   await np.waitForURL(BASE + "/admin", { waitUntil: "commit" });
   await np.getByRole("link", { name: "Alunos" }).waitFor();
   ok(true, "professor criado pelo Dev entra com a senha provisória");
+  await np.getByRole("button", { name: "Enviar feedback" }).filter({ visible: true }).first().click();
+  await np.getByRole("radio", { name: "Sugestão" }).click();
+  await np.getByLabel("Sua mensagem").fill(`sugestão do professor ${sufixo}`);
+  await np.getByRole("button", { name: "Enviar", exact: true }).click();
+  await np.getByText("Recebido!").waitFor();
+  ok(true, "professor envia feedback pelo painel");
   await np.context().close();
+
+  console.log("\n[14] Feedback do aluno chega na área Dev");
+  const tokenAtual = sql(`select token from alunos where id='${alunoId}'`);
+  sql(`update alunos set status='ativo' where id='${alunoId}'`);
+  let rf = await fetch(`${BASE}/api/feedback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tokenAtual, tipo: "problema", mensagem: `problema do aluno ${sufixo}`, caminho: `/a/${tokenAtual}` }) });
+  ok(rf.status === 200, "aluno envia feedback com o código de acesso");
+  rf = await fetch(`${BASE}/api/feedback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "problema", mensagem: "anônimo" }) });
+  ok(rf.status >= 400, "sem login e sem código ninguém envia feedback");
+  ok(sql(`select caminho from feedbacks where mensagem='problema do aluno ${sufixo}'`) === "/a/…", "o código do aluno não fica guardado no feedback");
+  const restFb = await fetch("http://127.0.0.1:54321/rest/v1/feedbacks?select=mensagem", { headers: { apikey: anon } });
+  const corpoFb = await restFb.json();
+  ok(Array.isArray(corpoFb) ? corpoFb.length === 0 : restFb.status >= 400, "chave pública não lê os feedbacks");
+  await p.goto(`${BASE}/admin/dev/feedbacks`);
+  ok(await p.getByText(`problema do aluno ${sufixo}`).isVisible() && await p.getByText(`sugestão do professor ${sufixo}`).isVisible(), "Dev vê os feedbacks de aluno e professor");
+  ok(await p.getByLabel(/feedbacks novos/).first().isVisible(), "menu Dev mostra o contador de feedbacks novos");
+  await p.screenshot({ path: `${FOTOS}/11-dev-feedbacks.png` });
+  await p.locator("li").filter({ hasText: `problema do aluno ${sufixo}` }).getByRole("button", { name: "Resolvido" }).click();
+  await p.locator("li").filter({ hasText: `problema do aluno ${sufixo}` }).waitFor({ state: "detached" });
+  ok(sql(`select status from feedbacks where mensagem='problema do aluno ${sufixo}'`) === "resolvido", "Dev marca feedback como resolvido");
 
   console.log(`\nTODOS OS ${passos} TESTES PASSARAM`);
 } finally {

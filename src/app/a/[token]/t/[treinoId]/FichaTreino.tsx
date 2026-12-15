@@ -152,6 +152,17 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
   const [rede, setRede] = useState<EstadoRede>("salvo");
   const [pendentesIds, setPendentesIds] = useState<Set<string>>(new Set());
   const [confirmando, setConfirmando] = useState<number | null>(null);
+  // Acabou de tocar em "Iniciar treino": a ficha entra com uma animação suave (só uma vez)
+  const [entrada] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const sim = sessionStorage.getItem("lendatrain:entrada-animada") === "1";
+      sessionStorage.removeItem("lendatrain:entrada-animada");
+      return sim;
+    } catch {
+      return false;
+    }
+  });
 
   // ---------- Fila de envio (salvamento automático) ----------
   const [envio] = useState(
@@ -227,7 +238,7 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
 
   return (
     <main className="pb-[max(2rem,env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 flex flex-col gap-2.5 border-b border-linha bg-preto/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+      <header className={`sticky top-0 z-20 flex flex-col gap-2.5 ${entrada ? "lt-entrando-cabecalho" : ""} border-b border-linha bg-preto/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur`}>
         <div className="flex items-center gap-3">
           <Link
             href={`/a/${token}`}
@@ -249,7 +260,7 @@ export function FichaTreino({ token, sessao }: { token: string; sessao: Sessao }
         </div>
       </header>
 
-      <div className="flex flex-col gap-8 px-4 pt-5">
+      <div className={`flex flex-col gap-8 px-4 pt-5 ${entrada ? "lt-entrando" : ""}`}>
         {sessao.exercicios.length === 0 && (
           <p className="rounded-2xl border border-linha bg-superficie p-6 text-center text-cinza">Este treino ainda não tem exercícios.</p>
         )}

@@ -3,6 +3,7 @@ import Link from "next/link";
 const ABAS = [
   { href: "/admin/dev", rotulo: "Diagnóstico" },
   { href: "/admin/dev/alunos", rotulo: "Todos os alunos" },
+  { href: "/admin/dev/feedbacks", rotulo: "Feedbacks" },
   { href: "/admin/dev/erros", rotulo: "Erros registrados" },
   { href: "/admin/equipe", rotulo: "Professores" },
 ];

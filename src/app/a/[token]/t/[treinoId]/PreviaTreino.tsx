@@ -15,10 +15,12 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
   const router = useRouter();
   const [estado, setEstado] = useState<"" | "iniciando" | "erro">("");
   const [, iniciarTransicao] = useTransition();
+  const [saindo, setSaindo] = useState(false);
 
   async function iniciar() {
     if (estado === "iniciando") return;
     setEstado("iniciando");
+    const inicio = Date.now();
     try {
       const r = await fetch("/api/aluno", {
         method: "POST",
@@ -26,7 +28,13 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
         body: JSON.stringify({ acao: "iniciar", token, treinoId: sessao.treino_id }),
       });
       if (!r.ok) throw new Error();
-      window.scrollTo({ top: 0 });
+      // Deixa a animação de saída terminar e avisa a ficha para entrar animada
+      setSaindo(true);
+      try {
+        sessionStorage.setItem("lendatrain:entrada-animada", "1");
+      } catch {}
+      await new Promise((ok) => setTimeout(ok, Math.max(0, 320 - (Date.now() - inicio))));
+      window.scrollTo({ top: 0, behavior: "instant" });
       iniciarTransicao(() => router.refresh());
     } catch {
       setEstado("erro");
@@ -40,7 +48,7 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
       disabled={estado === "iniciando"}
       className={`titulo flex items-center justify-center gap-3 rounded-2xl bg-verde tracking-wide active:bg-verde-escuro disabled:opacity-60 ${
         grande ? "h-20 w-full text-[32px]" : "h-11 shrink-0 px-4 text-[18px]"
-      }`}
+      } ${estado === "iniciando" ? "lt-pulso" : ""}`}
     >
       {grande && (
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
@@ -50,7 +58,7 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
   );
 
   return (
-    <main className="pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <main className={`pb-[max(2rem,env(safe-area-inset-bottom))] ${saindo ? "lt-saindo" : ""}`}>
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-linha bg-preto/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
         <Link href={`/a/${token}`} aria-label="Voltar aos treinos" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-borda">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
