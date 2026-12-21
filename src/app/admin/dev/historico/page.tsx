@@ -24,10 +24,12 @@ const CAMPOS: Record<string, string> = {
 
 export default async function DevHistorico({ searchParams }: PageProps<"/admin/dev/historico">) {
   const supabase = await exigirTecnico();
-  const { tabela } = await searchParams;
-  const t = typeof tabela === "string" && TABELAS[tabela] ? tabela : null;
+  const { tabela, registro } = await searchParams;
+  const r = typeof registro === "string" && /^[0-9a-f-]{36}$/i.test(registro) ? registro : null;
+  const t = r ? null : typeof tabela === "string" && TABELAS[tabela] ? tabela : null;
   let q = supabase.from("auditoria").select("id, criado_em, quem, tabela, acao, registro_id, nome, campos").order("criado_em", { ascending: false }).limit(300);
   if (t) q = q.eq("tabela", t);
+  if (r) q = q.eq("registro_id", r);
   const { data } = await q;
   const linhas = data ?? [];
   const link = (l: (typeof linhas)[number]) =>
@@ -44,8 +46,14 @@ export default async function DevHistorico({ searchParams }: PageProps<"/admin/d
     <>
       <Cabecalho titulo="Dev" subtitulo="Histórico de alterações: quem criou, alterou ou excluiu, e quando (últimas 300)" />
       <AbasDev atual="/admin/dev/historico" />
+      {r && (
+        <p className="mb-4 text-[13px] text-cinza">
+          Mostrando só o histórico de {linhas[0]?.nome ? <strong className="text-white">{linhas[0].nome}</strong> : "um registro"}.{" "}
+          <Link href="/admin/dev/historico" className="font-semibold text-white hover:underline">Ver tudo</Link>
+        </p>
+      )}
       <nav aria-label="Filtrar por tipo" className="mb-4 flex flex-wrap gap-2">
-        <Link href="/admin/dev/historico" aria-current={!t ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${!t ? "bg-white text-black" : "border border-borda text-cinza"}`}>Tudo</Link>
+        <Link href="/admin/dev/historico" aria-current={!t && !r ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${!t && !r ? "bg-white text-black" : "border border-borda text-cinza"}`}>Tudo</Link>
         {Object.entries(TABELAS).map(([k, v]) => (
           <Link key={k} href={`/admin/dev/historico?tabela=${k}`} aria-current={t === k ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${t === k ? "bg-white text-black" : "border border-borda text-cinza"}`}>
             {v}
