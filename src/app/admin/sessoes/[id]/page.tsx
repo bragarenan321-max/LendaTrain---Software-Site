@@ -3,7 +3,7 @@ import { Cabecalho } from "@/components/Cabecalho";
 import { CompartilharPdf } from "@/components/CompartilharPdf";
 import { exigirAdmin } from "@/lib/admin";
 import { duracaoMin, formatarDataHora, formatarDuracao } from "@/lib/datas";
-import { pseAlvo, resumoTecnica, rotuloTipoSerie } from "@/lib/prescricao";
+import { resumoTecnica, rotuloTipoSerie } from "@/lib/prescricao";
 import { textoPse } from "@/lib/pse";
 import { nomeRealizado, planejadoSerie, textoCardio, textoCarga, textoEtapas } from "@/lib/relatorio";
 import { ehValida, volumeExercicio, volumeSessao } from "@/lib/volume";
@@ -91,7 +91,6 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
                   </thead>
                   <tbody>
                     {ex.series.map((se, j) => {
-                      const alvo = pseAlvo(se, ex);
                       const etapas = textoEtapas(se);
                       return (
                       <tr key={se.id} className={`border-t border-linha align-top ${ehValida(se) ? "" : "text-cinza"}`}>
@@ -105,10 +104,7 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
                         <td className="px-5 py-2 text-cinza">{planejadoSerie(se, ex)}</td>
                         <td className="px-5 py-2 text-right font-semibold">{textoCarga(se.carga)}</td>
                         <td className="px-5 py-2 text-right font-semibold">{ex.tipo === "isometrico" ? (se.duracao_seg !== null ? `${se.duracao_seg} s` : "—") : (se.repeticoes ?? "—")}</td>
-                        <td className="px-5 py-2">
-                          {textoPse(se.pse)}
-                          {alvo !== null && <span className={`block text-[12px] ${se.pse !== null && se.pse > alvo ? "text-amber-300" : "text-cinza"}`}>prescrita {alvo}{se.pse !== null && se.pse > alvo ? " · acima" : ""}</span>}
-                        </td>
+                        <td className="px-5 py-2">{textoPse(se.pse)}</td>
                       </tr>
                       );
                     })}

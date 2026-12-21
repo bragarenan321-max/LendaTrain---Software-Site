@@ -40,11 +40,8 @@ export function SeloTipo({ serie }: { serie: Pick<SerieSessao, "tipo"> }) {
   return <span className="self-start rounded-md border border-borda px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-cinza uppercase">{rotuloTipoSerie(serie.tipo)}</span>;
 }
 
-/** Metas da série: reps ou tempo, carga e PSE prescrita. */
+/** Planejado da série: reps ou tempo. */
 export function MetasSerie({ serie, ex }: { serie: SerieSessao; ex: ExercicioSessao }) {
-  const carga = serie.carga_meta || ex.carga_meta;
-  const pse = serie.pse_alvo ?? ex.pse_alvo;
-  const metas = [carga && `Carga ${carga}`, pse !== null && pse !== undefined && `PSE ${pse}`].filter(Boolean) as string[];
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
       {ex.tipo === "isometrico" && serie.tempo_seg ? (
@@ -55,23 +52,13 @@ export function MetasSerie({ serie, ex }: { serie: SerieSessao; ex: ExercicioSes
       ) : (
         <FaixaReps valor={serie.repeticoes_planejadas} />
       )}
-      {metas.length > 0 && (
-        <span className="w-full text-right text-[12px] font-semibold text-white/85">{metas.join(" · ")}</span>
-      )}
     </div>
   );
 }
 
-/** Orientação da série. Destaque = caixa chamativa; normal = texto discreto. */
+/** Observação da série, em texto discreto. */
 export function OrientacaoSerie({ serie }: { serie: SerieSessao }) {
   if (!serie.observacoes_planejadas) return null;
-  if (serie.destaque)
-    return (
-      <p className="flex gap-2 rounded-xl border-l-4 border-vermelho-texto bg-vermelho/15 px-3 py-2 text-[14px] font-semibold leading-snug">
-        <span aria-hidden="true">❗</span>
-        <span><span className="sr-only">Importante: </span>{serie.observacoes_planejadas}</span>
-      </p>
-    );
   return <p className="-mt-1 text-[13px] text-cinza">{serie.observacoes_planejadas}</p>;
 }
 
@@ -88,18 +75,15 @@ export function DescricaoTecnica({ serie }: { serie: SerieSessao }) {
   );
 }
 
-/** Orientações do exercício (execução, progressão, observações). */
+/** Orientações do exercício (execução e observações). */
 export function OrientacoesExercicio({ ex, compacto = false }: { ex: ExercicioSessao; compacto?: boolean }) {
   const metas = [
-    ex.tipo !== "cardio" && ex.carga_meta && ["Meta de carga", ex.carga_meta],
-    ex.tipo !== "cardio" && ex.pse_alvo !== null && ex.pse_alvo !== undefined && ["PSE prescrita", String(ex.pse_alvo)],
     ex.tipo !== "cardio" && ex.descanso_seg && ["Descanso", textoTempo(ex.descanso_seg)],
   ].filter(Boolean) as [string, string][];
   const textos = [
     ex.instrucoes && ["Orientação", ex.instrucoes],
     ex.descricao && [ex.instrucoes ? "Como fazer" : "Orientação", ex.descricao],
     ex.observacoes_profissional && ["Observação do treinador", ex.observacoes_profissional],
-    ex.progressao && ["Progressão", ex.progressao],
   ].filter(Boolean) as [string, string][];
   if (!metas.length && !textos.length) return null;
   return (

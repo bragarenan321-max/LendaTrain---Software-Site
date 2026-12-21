@@ -4,11 +4,9 @@ import type { ExercicioSessao, SerieSessao } from "@/lib/tipos";
 
 const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : String(v).replace(".", ","));
 
-/** Planejado da série: "8–10 reps", "30 s", com técnica. */
+/** Planejado da série: "8–10 reps" ou "30 s". */
 export function planejadoSerie(s: SerieSessao, ex: ExercicioSessao): string {
-  const base = ex.tipo === "isometrico" && s.tempo_seg ? textoTempo(s.tempo_seg) : s.repeticoes_planejadas || "—";
-  const meta = s.carga_meta || ex.carga_meta;
-  return [base, meta && `meta ${meta}`].filter(Boolean).join(" · ");
+  return ex.tipo === "isometrico" && s.tempo_seg ? textoTempo(s.tempo_seg) : s.repeticoes_planejadas || "—";
 }
 
 /** Etapas do dropset / blocos do myo-reps registrados: "↓ 24 kg × 8 · ↓ 18 kg × 6". */

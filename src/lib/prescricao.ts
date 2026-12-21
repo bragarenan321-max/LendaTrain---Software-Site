@@ -63,9 +63,6 @@ export type SeriePrescrita = {
   tipo: TipoSerie;
   descanso_seg: number | null;
   tempo_seg: number | null;
-  carga_meta: string;
-  pse_alvo: number | null;
-  destaque: boolean;
   tecnica: Tecnica | null;
   tecnica_config: ConfigTecnica | null;
 };
@@ -80,9 +77,6 @@ export type ItemPrescrito = {
   instrucoes: string;
   observacoes: string;
   descanso_seg: number | null;
-  carga_meta: string;
-  pse_alvo: number | null;
-  progressao: string;
   imagem_path: string | null;
   video_path: string | null;
   video_url: string | null;
@@ -119,10 +113,6 @@ export function relogio(seg: number): string {
 /** Descanso efetivo da série: o da série ou o padrão do exercício. */
 export const descansoDaSerie = (serie: { descanso_seg: number | null }, exercicio: { descanso_seg: number | null }) =>
   serie.descanso_seg ?? exercicio.descanso_seg ?? null;
-
-/** PSE prescrita que vale para a série: a da série ou a do exercício. */
-export const pseAlvo = (serie: { pse_alvo?: number | null }, exercicio: { pse_alvo?: number | null }) =>
-  serie.pse_alvo ?? exercicio.pse_alvo ?? null;
 
 /** Duração total de um protocolo intervalado, em segundos. */
 export const duracaoProtocolo = (c: Cardio) =>

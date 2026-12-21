@@ -2,29 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AVISO_PSE_ACIMA, ESCALA_PSE, rotuloPse } from "@/lib/pse";
+import { ESCALA_PSE, rotuloPse } from "@/lib/pse";
 
 /** Cor de cada faixa da escala (fácil → difícil). */
 const corPse = (v: number) => (v <= 3 ? "bg-emerald-600" : v <= 5 ? "bg-lime-600" : v <= 7 ? "bg-amber-500" : v <= 8 ? "bg-orange-600" : "bg-red-700");
 
 /**
  * Campo de PSE da área do aluno: toca no campo, abre a escala com a explicação de cada valor
- * e escolhe. O "i" mostra o significado do valor escolhido. Avisa se passar da PSE prescrita.
+ * e escolhe. O "i" mostra o significado do valor escolhido.
  */
-export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: string; alvo: number | null; onMudar: (v: string) => void; rotulo?: string }) {
+export function CampoPse({ valor, onMudar, rotulo = "PSE" }: { valor: string; onMudar: (v: string) => void; rotulo?: string }) {
   const [aberto, setAberto] = useState<"escolher" | "explicar" | null>(null);
   const n = valor === "" ? null : Number(valor);
   const item = n === null ? null : ESCALA_PSE.find((p) => p.valor === n);
-  const acima = n !== null && alvo !== null && n > alvo;
 
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-end gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-cinza">
-          <span id={undefined}>
-            {rotulo}
-            {alvo !== null && <span className="ml-1 font-semibold text-white">· prescrita {alvo}</span>}
-          </span>
+          <span>{rotulo}</span>
           <button
             type="button"
             aria-haspopup="dialog"
@@ -51,18 +47,9 @@ export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: stri
           i
         </button>
       </div>
-      {acima && (
-        <p role="alert" className="flex gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[13px] leading-snug text-amber-100">
-          <span aria-hidden="true">⚠</span>
-          <span>
-            {AVISO_PSE_ACIMA} <span className="text-amber-300">(prescrita {alvo}, registrada {n})</span>
-          </span>
-        </p>
-      )}
       {aberto === "escolher" && (
         <Folha titulo="Escala de PSE" onFechar={() => setAberto(null)}>
           <p className="text-[13px] text-cinza">Percepção Subjetiva de Esforço: o quanto a série foi difícil para você. Toque no valor.</p>
-          {alvo !== null && <p className="text-[13px] text-white">PSE prescrita pelo profissional: <strong>{alvo}</strong></p>}
           <ul className="flex flex-col gap-1.5">
             {[...ESCALA_PSE].reverse().map((p) => {
               const marcado = n === p.valor;
@@ -75,15 +62,10 @@ export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: stri
                       setAberto(null);
                     }}
                     aria-pressed={marcado}
-                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left ${marcado ? "border-white bg-white/10" : "border-linha"} ${alvo !== null && p.valor > alvo ? "opacity-80" : ""}`}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left ${marcado ? "border-white bg-white/10" : "border-linha"}`}
                   >
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[19px] font-bold ${corPse(p.valor)}`}>{p.valor}</span>
-                    <span className="min-w-0">
-                      <span className="block text-[15px] font-semibold">
-                        {p.rotulo ?? ""}
-                        {alvo === p.valor && <> <span className="ml-1 rounded bg-white/15 px-1.5 text-[11px] font-bold">PRESCRITA</span></>}
-                      </span>
-                    </span>
+                    <span className="min-w-0 text-[15px] font-semibold">{p.rotulo ?? ""}</span>
                   </button>
                 </li>
               );

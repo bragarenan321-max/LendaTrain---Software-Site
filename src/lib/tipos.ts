@@ -15,9 +15,6 @@ export type SerieSessao = {
   tipo: TipoSerie;
   descanso_seg: number | null;
   tempo_seg: number | null;
-  carga_meta: string | null;
-  pse_alvo: number | null;
-  destaque: boolean;
   tecnica: "dropset" | "myoreps" | null;
   tecnica_config: ConfigTecnica | null;
   // Registro
@@ -56,9 +53,6 @@ export type ExercicioSessao = {
   observacoes_aluno: string | null;
   tipo: TipoExercicio;
   descanso_seg: number | null;
-  carga_meta: string | null;
-  pse_alvo: number | null;
-  progressao: string | null;
   grupo_muscular: string | null;
   cardio: Cardio | null;
   grupo_id: string | null;
