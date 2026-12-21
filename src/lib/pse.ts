@@ -20,21 +20,23 @@ export function textoPse(valor: number | null | undefined): string {
 }
 
 /**
- * Explicação de cada valor da MESMA escala acima (0 a 10, com os rótulos LENDATRAIN nos pares).
- * Os ímpares não ganham nome novo: ficam "entre" os rótulos vizinhos.
+ * Descrição do esforço percebido de cada valor (tabela enviada pelo profissional em 21/12).
+ * "intensidade" é o nome da escala LENDATRAIN acima (nos ímpares, fica "entre" os vizinhos);
+ * "descricao" é o texto da tabela: repetições na reserva.
+ * A tabela também tem 7,5 / 8,5 / 9,5; o registro hoje aceita só valores inteiros.
  */
-export const EXPLICACAO_PSE: Record<number, { intensidade: string; sensacao: string; explicacao: string }> = {
-  0: { intensidade: "Extremamente fácil", sensacao: "Nenhum esforço, como em repouso.", explicacao: "O exercício não exigiu praticamente nada de você." },
-  1: { intensidade: "Entre extremamente fácil e fácil", sensacao: "Esforço quase imperceptível.", explicacao: "Movimento muito leve, daria para repetir muitas e muitas vezes." },
-  2: { intensidade: "Fácil", sensacao: "Leve, respiração tranquila.", explicacao: "Você faz sem esforço e conversa normalmente." },
-  3: { intensidade: "Entre fácil e relativamente fácil", sensacao: "Leve, começa a sentir o músculo trabalhar.", explicacao: "Ainda confortável, mas já percebe o exercício." },
-  4: { intensidade: "Relativamente fácil", sensacao: "Moderado, ainda confortável.", explicacao: "Exige atenção, mas sobram muitas repetições no tanque." },
-  5: { intensidade: "Entre relativamente fácil e relativamente difícil", sensacao: "Moderado, respiração mais forte.", explicacao: "Ponto de equilíbrio: começa a ficar desafiador." },
-  6: { intensidade: "Relativamente difícil", sensacao: "Desafiador, precisa de concentração.", explicacao: "As últimas repetições pedem esforço, mas ainda daria para fazer várias a mais." },
-  7: { intensidade: "Entre relativamente difícil e difícil", sensacao: "Pesado, ritmo das repetições cai no final.", explicacao: "Ainda sobram algumas repetições com boa técnica." },
-  8: { intensidade: "Difícil", sensacao: "Muito pesado, esforço alto.", explicacao: "Sobram poucas repetições antes de não conseguir mais com boa técnica." },
-  9: { intensidade: "Entre difícil e extremamente difícil", sensacao: "Quase no limite.", explicacao: "No máximo mais uma repetição seria possível." },
-  10: { intensidade: "Extremamente difícil", sensacao: "Esforço máximo, no limite.", explicacao: "Não daria para fazer nem mais uma repetição." },
+export const EXPLICACAO_PSE: Record<number, { intensidade: string; descricao: string }> = {
+  0: { intensidade: "Extremamente fácil", descricao: "Pouco ou nenhum esforço" },
+  1: { intensidade: "Entre extremamente fácil e fácil", descricao: "Pouco ou nenhum esforço" },
+  2: { intensidade: "Fácil", descricao: "Pouco ou nenhum esforço" },
+  3: { intensidade: "Entre fácil e relativamente fácil", descricao: "Esforço leve" },
+  4: { intensidade: "Relativamente fácil", descricao: "Esforço leve" },
+  5: { intensidade: "Entre relativamente fácil e relativamente difícil", descricao: "4 a 6 repetições na reserva" },
+  6: { intensidade: "Relativamente difícil", descricao: "4 a 6 repetições na reserva" },
+  7: { intensidade: "Entre relativamente difícil e difícil", descricao: "3 repetições na reserva" },
+  8: { intensidade: "Difícil", descricao: "2 repetições na reserva" },
+  9: { intensidade: "Entre difícil e extremamente difícil", descricao: "1 repetição na reserva" },
+  10: { intensidade: "Extremamente difícil", descricao: "Esforço máximo" },
 };
 
 export const AVISO_PSE_ACIMA =

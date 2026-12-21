@@ -231,12 +231,14 @@ try {
   ok((await f.nth(2).getByLabel("Carga (kg)", { exact: true }).inputValue()) === "30", "carga não é alterada pelo aviso");
   await f.nth(2).getByRole("button", { name: "O que significa PSE 9" }).click();
   const exp = a.getByRole("dialog", { name: "PSE 9" });
-  ok(await exp.getByText("Entre difícil e extremamente difícil").isVisible() && await exp.getByText("Quase no limite.").isVisible(), "pop-up explica a PSE 9 (intensidade e sensação)");
+  ok(await exp.getByText("1 repetição na reserva").isVisible() && await exp.getByText("Entre difícil e extremamente difícil").isVisible(), "pop-up explica a PSE 9 (descrição da tabela e intensidade)");
   await exp.getByRole("button", { name: "Fechar" }).click();
   await f.nth(4).getByRole("button", { name: /^PSE: / }).click();
   const escala = a.getByRole("dialog", { name: "Escala de PSE" });
   const rotulos = { 0: "Extremamente fácil", 2: "Fácil", 4: "Relativamente fácil", 6: "Relativamente difícil", 8: "Difícil", 10: "Extremamente difícil" };
-  for (const [v, r] of Object.entries(rotulos)) ok((await escala.getByRole("button", { name: new RegExp(`^${v} ${r}`) }).count()) === 1, `escala mostra ${v} = ${r} (mesma escala LENDATRAIN)`);
+  for (const [v, r] of Object.entries(rotulos)) ok((await escala.getByRole("button", { name: new RegExp(`^${v} .*${r}$`) }).count()) === 1, `escala mostra ${v} = ${r} (mesma escala LENDATRAIN)`);
+  const tabela = { 10: "Esforço máximo", 9: "1 repetição na reserva", 8: "2 repetições na reserva", 7: "3 repetições na reserva", 6: "4 a 6 repetições na reserva", 4: "Esforço leve", 1: "Pouco ou nenhum esforço" };
+  for (const [v, d] of Object.entries(tabela)) ok((await escala.getByRole("button", { name: new RegExp(`^${v} ${d}`) }).count()) === 1, `escala descreve ${v} como "${d}" (tabela do profissional)`);
   await escala.getByRole("button", { name: "Fechar" }).click();
   await a.screenshot({ path: `${FOTOS}/p03-aluno-pse.png` });
 
