@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clienteDeAcao } from "@/lib/admin";
+import { MENSAGENS_REGRAS, validarTreino, type GrupoPrescrito, type ItemPrescrito } from "@/lib/prescricao";
 
 type Resultado = { ok: boolean; erro?: string; id?: string };
 
@@ -17,6 +18,8 @@ function mensagem(erro: { message?: string } | null): string {
     return "Este exercício está sendo usado em algum treino. Arquive em vez de excluir.";
   if (m.includes("alunos_email_unico")) return "Já existe outro aluno com este e-mail. Cada aluno precisa de um e-mail próprio para entrar.";
   if (m.includes("acesso_negado")) return "Acesso negado.";
+  const regra = MENSAGENS_REGRAS.find(([k]) => m.includes(k));
+  if (regra) return regra[1];
   return "Não foi possível salvar. Tente novamente.";
 }
 
@@ -174,19 +177,15 @@ export type PayloadTreino = {
   nome: string;
   capa_path: string | null;
   dias_semana: number[];
-  exercicios: {
-    id: string;
-    exercicio_id: string;
-    repeticoes: string;
-    instrucoes: string;
-    observacoes: string;
-    series: { id: string; nome: string; identificacao: string; repeticoes: string; observacoes: string }[];
-  }[];
+  grupos: GrupoPrescrito[];
+  exercicios: ItemPrescrito[];
 };
 
 export async function salvarTreino(payload: PayloadTreino): Promise<Resultado> {
   if (!payload.nome.trim()) return { ok: false, erro: "Informe o nome do treino." };
   if (payload.exercicios.some((e) => !e.exercicio_id)) return { ok: false, erro: "Escolha o exercício em todos os itens." };
+  const problema = validarTreino(payload.exercicios, payload.grupos);
+  if (problema) return { ok: false, erro: problema };
   const supabase = await clienteDeAcao();
   const { error } = await supabase.rpc("salvar_treino", { p_dados: payload });
   if (error) return { ok: false, erro: mensagem(error) };
@@ -202,6 +201,8 @@ export type DadosExercicio = {
   imagem_path: string | null;
   video_path: string | null;
   video_url: string | null;
+  grupo_muscular?: string | null;
+  padrao_movimento?: string | null;
 };
 
 export async function salvarExercicio(dados: DadosExercicio): Promise<Resultado> {
@@ -213,6 +214,8 @@ export async function salvarExercicio(dados: DadosExercicio): Promise<Resultado>
     imagem_path: dados.imagem_path || null,
     video_path: dados.video_path || null,
     video_url: dados.video_url?.trim() || null,
+    grupo_muscular: dados.grupo_muscular?.trim() || null,
+    padrao_movimento: dados.padrao_movimento?.trim() || null,
   };
   const consulta = dados.id
     ? supabase.from("exercicios").update(linha).eq("id", dados.id).select("id").single()

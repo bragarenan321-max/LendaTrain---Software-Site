@@ -1,6 +1,9 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { duracaoMin, formatarData, formatarDuracao, formatarHora } from "@/lib/datas";
+import { resumoTecnica, rotuloTipoSerie } from "@/lib/prescricao";
 import { textoPse } from "@/lib/pse";
+import { nomeRealizado, planejadoSerie, textoCardio, textoEtapas } from "@/lib/relatorio";
+import { ehValida, volumeExercicio, volumeSessao } from "@/lib/volume";
 import type { Sessao } from "@/lib/tipos";
 
 let fontesRegistradas = false;
@@ -69,15 +72,14 @@ function num(v: number | null) {
 export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string }) {
   const data = sessao.finalizada_em ?? sessao.iniciada_em;
   const duracao = duracaoMin(sessao.iniciada_em, sessao.finalizada_em);
-  const preenchidas = sessao.exercicios.reduce((n, e) => n + e.series.filter((x) => x.carga !== null || x.repeticoes !== null || x.pse !== null).length, 0);
-  const total = sessao.exercicios.reduce((n, e) => n + e.series.length, 0);
+  const vol = volumeSessao(sessao);
   const infos: [string, string][] = [
     ["Aluno", sessao.aluno_nome],
     ["Treino", sessao.treino_nome],
     ["Data", formatarData(data)],
     ["Horário", `${formatarHora(sessao.iniciada_em)}${sessao.finalizada_em ? ` – ${formatarHora(sessao.finalizada_em)}` : ""}`],
     ["Duração", formatarDuracao(duracao)],
-    ["Séries registradas", `${preenchidas} de ${total}`],
+    ["Séries válidas", `${vol.validasFeitas} de ${vol.validasPrescritas}${vol.outrasFeitas ? ` (+${vol.outrasFeitas} preparo)` : ""}`],
   ];
 
   return (
@@ -102,34 +104,54 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
             ))}
           </View>
 
-          {sessao.exercicios.map((ex, i) => (
+          {sessao.exercicios.map((ex, i) => {
+            const real = nomeRealizado(ex);
+            const v = volumeExercicio(ex);
+            const iso = ex.tipo === "isometrico";
+            return (
             <View key={ex.id} style={s.exercicio} wrap={ex.series.length > 8}>
               <View style={s.exTitulo}>
-                <Text style={s.exNome}>{`${i + 1}. ${ex.nome}`}</Text>
+                <Text style={s.exNome}>{`${i + 1}. ${real.nome}${ex.grupo_id ? " (bi-set)" : ""}`}</Text>
                 <Text style={s.exPlano}>
-                  {`${ex.series.length} série${ex.series.length === 1 ? "" : "s"}${ex.repeticoes ? ` · ${ex.repeticoes} repetições` : ""}`}
+                  {ex.tipo === "cardio" ? "Cardio" : `${v.validasFeitas} de ${v.validasPrescritas} séries válidas${ex.repeticoes ? ` · ${ex.repeticoes} repetições` : ""}`}
                 </Text>
               </View>
+              {real.nota ? <Text style={s.obs}>{`${real.nota}. Prescrição original preservada.`}</Text> : null}
+              {ex.tipo === "cardio" ? (
+                <View style={s.tabela}>
+                  <Text style={s.obs}><Text style={s.obsRotulo}>Prescrito: </Text>{textoCardio(ex).prescrito}</Text>
+                  <Text style={s.obs}><Text style={s.obsRotulo}>Realizado: </Text>{textoCardio(ex).realizado}</Text>
+                </View>
+              ) : (
               <View style={s.tabela}>
                 <View style={[s.linha, s.cab]}>
                   <Text style={[s.c1, s.cabTxt]}>Nº</Text>
                   <Text style={[s.c2, s.cabTxt]}>Série</Text>
                   <Text style={[s.c3, s.cabTxt]}>Planejado</Text>
                   <Text style={[s.c4, s.cabTxt]}>Carga (kg)</Text>
-                  <Text style={[s.c5, s.cabTxt]}>Reps</Text>
+                  <Text style={[s.c5, s.cabTxt]}>{iso ? "Tempo" : "Reps"}</Text>
                   <Text style={[s.c6, s.cabTxt]}>PSE</Text>
                 </View>
-                {ex.series.map((se, j) => (
-                  <View key={se.id} style={s.linha} wrap={false}>
+                {ex.series.map((se, j) => {
+                  const etapas = textoEtapas(se);
+                  const valida = ehValida(se);
+                  return (
+                  <View key={se.id} style={[s.linha, valida ? {} : { color: CINZA }]} wrap={false}>
                     <Text style={s.c1}>{se.identificacao || String(j + 1)}</Text>
-                    <Text style={[s.c2, s.negrito]}>{se.nome || "—"}</Text>
-                    <Text style={s.c3}>{se.repeticoes_planejadas || "—"}</Text>
+                    <View style={s.c2}>
+                      <Text style={s.negrito}>{`${se.nome || "—"}${valida ? "" : ` (${rotuloTipoSerie(se.tipo).toLowerCase()})`}`}</Text>
+                      {se.tecnica ? <Text style={{ fontSize: 7.5 }}>{resumoTecnica(se.tecnica, se.tecnica_config)}</Text> : null}
+                      {etapas ? <Text style={{ fontSize: 7.5, fontWeight: 700 }}>{etapas}</Text> : null}
+                    </View>
+                    <Text style={s.c3}>{planejadoSerie(se, ex)}</Text>
                     <Text style={[s.c4, s.negrito]}>{num(se.carga)}</Text>
-                    <Text style={[s.c5, s.negrito]}>{num(se.repeticoes)}</Text>
+                    <Text style={[s.c5, s.negrito]}>{iso ? (se.duracao_seg !== null ? `${se.duracao_seg} s` : "—") : num(se.repeticoes)}</Text>
                     <Text style={s.c6}>{textoPse(se.pse)}</Text>
                   </View>
-                ))}
+                  );
+                })}
               </View>
+              )}
               {ex.observacoes_aluno ? (
                 <Text style={s.obs}>
                   <Text style={s.obsRotulo}>Observações do exercício: </Text>
@@ -137,7 +159,8 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
                 </Text>
               ) : null}
             </View>
-          ))}
+            );
+          })}
 
           <View style={s.geral} wrap={false}>
             <Text style={s.geralTitulo}>Observações gerais do treinamento</Text>

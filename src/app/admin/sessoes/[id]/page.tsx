@@ -3,7 +3,10 @@ import { Cabecalho } from "@/components/Cabecalho";
 import { CompartilharPdf } from "@/components/CompartilharPdf";
 import { exigirAdmin } from "@/lib/admin";
 import { duracaoMin, formatarDataHora, formatarDuracao } from "@/lib/datas";
+import { pseAlvo, resumoTecnica, rotuloTipoSerie } from "@/lib/prescricao";
 import { textoPse } from "@/lib/pse";
+import { nomeRealizado, planejadoSerie, textoCardio, textoCarga, textoEtapas } from "@/lib/relatorio";
+import { ehValida, volumeExercicio, volumeSessao } from "@/lib/volume";
 import type { Sessao } from "@/lib/tipos";
 import { ExcluirSessao } from "./ExcluirSessao";
 
@@ -29,6 +32,7 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
       .map((e) => ({ ...e, series: [...e.series].sort((a, b) => a.ordem - b.ordem) })),
   } as unknown as Sessao;
   const d = duracaoMin(sessao.iniciada_em, sessao.finalizada_em);
+  const vol = volumeSessao(sessao);
 
   return (
     <>
@@ -48,43 +52,76 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-4">
-          {sessao.exercicios.map((ex, i) => (
-            <section key={ex.id} className="overflow-hidden rounded-xl border border-linha bg-superficie">
+          <section className="cartao-admin flex flex-wrap gap-x-8 gap-y-2" aria-label="Volume do treino">
+            <p><span className="text-cinza">Séries válidas: </span><strong className="text-lg">{vol.validasFeitas} de {vol.validasPrescritas}</strong></p>
+            {vol.outrasFeitas > 0 && <p><span className="text-cinza">Aquecimento / preparo / extra (fora do volume): </span><strong>{vol.outrasFeitas}</strong></p>}
+            {vol.cardioPrescritos > 0 && <p><span className="text-cinza">Cardio: </span><strong>{vol.cardioFeitos} de {vol.cardioPrescritos}</strong></p>}
+          </section>
+          {sessao.exercicios.map((ex, i) => {
+            const real = nomeRealizado(ex);
+            const v = volumeExercicio(ex);
+            return (
+            <section key={ex.id} className={`overflow-hidden rounded-xl border border-linha bg-superficie ${ex.grupo_id ? "border-l-4 border-l-vermelho" : ""}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2 bg-vermelho px-5 py-2.5">
-                <h2 className="titulo text-xl">{i + 1}. {ex.nome}</h2>
-                <span className="text-sm">{ex.series.length} séries{ex.repeticoes ? ` · ${ex.repeticoes} reps` : ""}</span>
+                <h2 className="titulo text-xl">{i + 1}. {real.nome}{ex.grupo_id ? <span className="ml-2 text-sm not-italic">(bi-set)</span> : null}</h2>
+                <span className="text-sm">
+                  {ex.tipo === "cardio" ? "Cardio" : `${v.validasFeitas} de ${v.validasPrescritas} séries válidas`}
+                  {ex.repeticoes ? ` · ${ex.repeticoes} reps` : ""}
+                </span>
               </div>
+              {real.nota && <p className="border-b border-linha bg-sky-400/10 px-5 py-2 text-sm">{real.nota}. Prescrição original preservada.</p>}
+              {ex.tipo === "cardio" ? (
+                <div className="grid gap-1 px-5 py-3 text-[15px]">
+                  <p><span className="text-cinza">Prescrito: </span>{textoCardio(ex).prescrito}</p>
+                  <p><span className="text-cinza">Realizado: </span><strong>{textoCardio(ex).realizado}</strong></p>
+                </div>
+              ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-[15px]">
+                <table className="w-full min-w-[640px] text-left text-[15px]">
                   <thead className="text-[12px] tracking-wide text-cinza uppercase">
                     <tr>
                       <th className="px-5 py-2 font-semibold">Nº</th>
                       <th className="px-5 py-2 font-semibold">Série</th>
+                      <th className="px-5 py-2 font-semibold">Tipo</th>
                       <th className="px-5 py-2 font-semibold">Planejado</th>
                       <th className="px-5 py-2 text-right font-semibold">Carga</th>
-                      <th className="px-5 py-2 text-right font-semibold">Reps</th>
+                      <th className="px-5 py-2 text-right font-semibold">{ex.tipo === "isometrico" ? "Tempo" : "Reps"}</th>
                       <th className="px-5 py-2 font-semibold">PSE</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {ex.series.map((se, j) => (
-                      <tr key={se.id} className="border-t border-linha">
+                    {ex.series.map((se, j) => {
+                      const alvo = pseAlvo(se, ex);
+                      const etapas = textoEtapas(se);
+                      return (
+                      <tr key={se.id} className={`border-t border-linha align-top ${ehValida(se) ? "" : "text-cinza"}`}>
                         <td className="px-5 py-2 text-cinza">{se.identificacao || j + 1}</td>
-                        <td className="px-5 py-2 font-semibold">{se.nome || "—"}</td>
-                        <td className="px-5 py-2 text-cinza">{se.repeticoes_planejadas || "—"}</td>
-                        <td className="px-5 py-2 text-right font-semibold">{se.carga !== null ? `${String(se.carga).replace(".", ",")} kg` : "—"}</td>
-                        <td className="px-5 py-2 text-right font-semibold">{se.repeticoes ?? "—"}</td>
-                        <td className="px-5 py-2">{textoPse(se.pse)}</td>
+                        <td className="px-5 py-2 font-semibold">
+                          {se.nome || "—"}
+                          {se.tecnica && <span className="block text-[12px] font-normal text-cinza">{resumoTecnica(se.tecnica, se.tecnica_config)}</span>}
+                          {etapas && <span className="block text-[13px] font-normal text-white">{etapas}</span>}
+                        </td>
+                        <td className="px-5 py-2">{ehValida(se) ? <span className="text-sucesso">Válida</span> : rotuloTipoSerie(se.tipo)}</td>
+                        <td className="px-5 py-2 text-cinza">{planejadoSerie(se, ex)}</td>
+                        <td className="px-5 py-2 text-right font-semibold">{textoCarga(se.carga)}</td>
+                        <td className="px-5 py-2 text-right font-semibold">{ex.tipo === "isometrico" ? (se.duracao_seg !== null ? `${se.duracao_seg} s` : "—") : (se.repeticoes ?? "—")}</td>
+                        <td className="px-5 py-2">
+                          {textoPse(se.pse)}
+                          {alvo !== null && <span className={`block text-[12px] ${se.pse !== null && se.pse > alvo ? "text-amber-300" : "text-cinza"}`}>prescrita {alvo}{se.pse !== null && se.pse > alvo ? " · acima" : ""}</span>}
+                        </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+              )}
               {ex.observacoes_aluno && (
                 <p className="border-t border-linha px-5 py-3 text-sm"><strong>Observações do aluno:</strong> {ex.observacoes_aluno}</p>
               )}
             </section>
-          ))}
+            );
+          })}
           <section className="cartao-admin">
             <h2 className="titulo mb-2 text-xl text-vermelho-texto">Observações gerais</h2>
             <p className="whitespace-pre-wrap text-[15px]">{sessao.observacoes_gerais || "Nenhuma observação."}</p>

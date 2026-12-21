@@ -5,7 +5,10 @@ import { TelaErroAluno } from "@/components/ErroAluno";
 import { Logo } from "@/components/Logo";
 import { carregarSessao } from "@/lib/aluno";
 import { duracaoMin, formatarData, formatarDuracao, formatarHora } from "@/lib/datas";
+import { rotuloTipoSerie } from "@/lib/prescricao";
 import { textoPse } from "@/lib/pse";
+import { nomeRealizado, textoCardio, textoCarga, textoEtapas } from "@/lib/relatorio";
+import { ehValida, volumeSessao } from "@/lib/volume";
 
 export default async function ConclusaoTreino({ params, searchParams }: PageProps<"/a/[token]/s/[sessaoId]">) {
   const { token, sessaoId } = await params;
@@ -16,6 +19,7 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
 
   const data = sessao.finalizada_em ?? sessao.iniciada_em;
   const d = duracaoMin(sessao.iniciada_em, sessao.finalizada_em);
+  const vol = volumeSessao(sessao);
   return (
     <main className="flex flex-col gap-5 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
       <div className="flex justify-center">
@@ -32,6 +36,10 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
           {sessao.treino_nome} · {formatarData(data)} · {formatarHora(data)}
           {d !== null ? ` · ${formatarDuracao(d)}` : ""}
         </p>
+        <p className="text-[15px]">
+          <strong>{vol.validasFeitas}</strong> de {vol.validasPrescritas} séries válidas
+          {vol.cardioPrescritos ? <> · cardio {vol.cardioFeitos}/{vol.cardioPrescritos}</> : null}
+        </p>
       </div>
 
       <CompartilharPdf sessao={sessao} />
@@ -39,22 +47,33 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
       <details className="rounded-2xl border border-linha bg-superficie">
         <summary className="cursor-pointer px-4 py-3.5 font-semibold">Ver o que foi registrado</summary>
         <div className="flex flex-col gap-4 px-4 pb-4">
-          {sessao.exercicios.map((ex, i) => (
+          {sessao.exercicios.map((ex, i) => {
+            const real = nomeRealizado(ex);
+            return (
             <div key={ex.id} className="flex flex-col gap-1.5">
-              <p className="titulo text-lg text-vermelho-texto">{i + 1}. {ex.nome}</p>
+              <p className="titulo text-lg text-vermelho-texto">{i + 1}. {real.nome}</p>
+              {real.nota && <p className="text-[13px] text-sky-300">{real.nota}</p>}
+              {ex.tipo === "cardio" ? (
+                <p className="text-sm">{textoCardio(ex).realizado}</p>
+              ) : (
               <ul className="flex flex-col gap-1 text-sm">
                 {ex.series.map((s, j) => (
-                  <li key={s.id} className="flex justify-between gap-2 border-b border-linha pb-1">
-                    <span>Série {s.identificacao || j + 1}{s.nome ? ` — ${s.nome}` : ""}</span>
-                    <span className="text-right text-cinza">
-                      {s.carga !== null ? `${String(s.carga).replace(".", ",")} kg` : "—"} · {s.repeticoes ?? "—"} reps · PSE {textoPse(s.pse)}
+                  <li key={s.id} className={`flex flex-col border-b border-linha pb-1 ${ehValida(s) ? "" : "text-cinza"}`}>
+                    <span className="flex justify-between gap-2">
+                      <span>Série {s.identificacao || j + 1}{s.nome ? ` — ${s.nome}` : ""}{ehValida(s) ? "" : ` (${rotuloTipoSerie(s.tipo).toLowerCase()})`}</span>
+                      <span className="text-right text-cinza">
+                        {textoCarga(s.carga)} · {ex.tipo === "isometrico" ? `${s.duracao_seg ?? "—"} s` : `${s.repeticoes ?? "—"} reps`} · PSE {textoPse(s.pse)}
+                      </span>
                     </span>
+                    {textoEtapas(s) && <span className="text-[13px] text-cinza">{textoEtapas(s)}</span>}
                   </li>
                 ))}
               </ul>
+              )}
               {ex.observacoes_aluno && <p className="text-sm text-cinza">Obs.: {ex.observacoes_aluno}</p>}
             </div>
-          ))}
+            );
+          })}
           {sessao.observacoes_gerais && <p className="text-sm"><strong>Observações gerais:</strong> {sessao.observacoes_gerais}</p>}
         </div>
       </details>

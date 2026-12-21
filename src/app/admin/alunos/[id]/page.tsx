@@ -7,6 +7,11 @@ import { FormAluno } from "../FormAluno";
 import { AcessoAluno, StatusAluno } from "./ControlesAluno";
 import { NovaFicha } from "./NovaFicha";
 
+/** Instante de N dias atrás (fora do componente: o lint exige render puro). */
+function diasAtras(dias: number) {
+  return Date.now() - dias * 86400000;
+}
+
 export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/[id]">) {
   const { id } = await params;
   const supabase = await exigirAdmin();
@@ -26,6 +31,16 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
       .limit(50),
   ]);
   if (!aluno) notFound();
+  // Volume efetivo (só séries válidas) por sessão e nos últimos 7 / 30 dias
+  const { data: volumes } = await supabase
+    .from("sessoes_volume")
+    .select("sessao_id, validas_feitas, validas_prescritas")
+    .in("sessao_id", (sessoes ?? []).map((s) => s.id));
+  const volume = new Map((volumes ?? []).map((v) => [v.sessao_id, v]));
+  const somaValidas = (dias: number) =>
+    (sessoes ?? [])
+      .filter((s) => s.status === "finalizada" && s.finalizada_em && new Date(s.finalizada_em).getTime() >= diasAtras(dias))
+      .reduce((n, s) => n + (volume.get(s.id)?.validas_feitas ?? 0), 0);
   const papel = await papelAtual();
 
   return (
@@ -84,6 +99,10 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
 
           <section className="cartao-admin flex flex-col gap-4">
             <h2 className="titulo text-2xl text-vermelho-texto">Histórico de treinos</h2>
+            <div className="grid grid-cols-2 gap-2" aria-label="Volume de séries válidas">
+              <p className="rounded-lg bg-preto/50 px-3 py-2"><span className="block text-[12px] text-cinza">Séries válidas · 7 dias</span><strong className="text-xl">{somaValidas(7)}</strong></p>
+              <p className="rounded-lg bg-preto/50 px-3 py-2"><span className="block text-[12px] text-cinza">Séries válidas · 30 dias</span><strong className="text-xl">{somaValidas(30)}</strong></p>
+            </div>
             {!sessoes?.length ? (
               <p className="text-cinza">Este aluno ainda não registrou treinos.</p>
             ) : (
@@ -94,6 +113,7 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
                       <span className="font-semibold">{s.treino_nome}</span>
                       <span className="text-right text-sm text-cinza">
                         {s.status === "finalizada" ? formatarDataHora(s.finalizada_em) : `Em andamento · ${formatarDataHora(s.iniciada_em)}`}
+                        {volume.get(s.id) ? <span className="block text-[12px]">{volume.get(s.id)!.validas_feitas} séries válidas</span> : null}
                       </span>
                     </Link>
                   </li>

@@ -129,14 +129,14 @@ isOneToOne: true
                   ]
                 },"exercicios": {
                   Row: {
-                    "arquivado": boolean,"atualizado_em": string,"criado_em": string,"descricao": string | null,"id": string,"imagem_path": string | null,"nome": string,"video_path": string | null,"video_url": string | null
+                    "arquivado": boolean,"atualizado_em": string,"criado_em": string,"descricao": string | null,"grupo_muscular": string | null,"id": string,"imagem_path": string | null,"nome": string,"padrao_movimento": string | null,"video_path": string | null,"video_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "arquivado"?: boolean,"atualizado_em"?: string,"criado_em"?: string,"descricao"?: string | null,"id"?: string,"imagem_path"?: string | null,"nome": string,"video_path"?: string | null,"video_url"?: string | null
+                    "arquivado"?: boolean,"atualizado_em"?: string,"criado_em"?: string,"descricao"?: string | null,"grupo_muscular"?: string | null,"id"?: string,"imagem_path"?: string | null,"nome": string,"padrao_movimento"?: string | null,"video_path"?: string | null,"video_url"?: string | null
                   }
                   Update: {
-                    "arquivado"?: boolean,"atualizado_em"?: string,"criado_em"?: string,"descricao"?: string | null,"id"?: string,"imagem_path"?: string | null,"nome"?: string,"video_path"?: string | null,"video_url"?: string | null
+                    "arquivado"?: boolean,"atualizado_em"?: string,"criado_em"?: string,"descricao"?: string | null,"grupo_muscular"?: string | null,"id"?: string,"imagem_path"?: string | null,"nome"?: string,"padrao_movimento"?: string | null,"video_path"?: string | null,"video_url"?: string | null
                   }
                   Relationships: [
                     
@@ -197,14 +197,14 @@ isOneToOne: false
                   ]
                 },"series_planejadas": {
                   Row: {
-                    "id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"ordem": number,"repeticoes": string | null,"treino_exercicio_id": string
+                    "carga_meta": string | null,"descanso_seg": number | null,"destaque": boolean,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"ordem": number,"pse_alvo": number | null,"repeticoes": string | null,"tecnica": string | null,"tecnica_config": Json | null,"tempo_seg": number | null,"tipo": string,"treino_exercicio_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"ordem"?: number,"repeticoes"?: string | null,"treino_exercicio_id": string
+                    "carga_meta"?: string | null,"descanso_seg"?: number | null,"destaque"?: boolean,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"ordem"?: number,"pse_alvo"?: number | null,"repeticoes"?: string | null,"tecnica"?: string | null,"tecnica_config"?: Json | null,"tempo_seg"?: number | null,"tipo"?: string,"treino_exercicio_id": string
                   }
                   Update: {
-                    "id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"ordem"?: number,"repeticoes"?: string | null,"treino_exercicio_id"?: string
+                    "carga_meta"?: string | null,"descanso_seg"?: number | null,"destaque"?: boolean,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"ordem"?: number,"pse_alvo"?: number | null,"repeticoes"?: string | null,"tecnica"?: string | null,"tecnica_config"?: Json | null,"tempo_seg"?: number | null,"tipo"?: string,"treino_exercicio_id"?: string
                   }
                   Relationships: [
                     {
@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"sessao_exercicios": {
                   Row: {
-                    "descricao": string | null,"id": string,"imagem_path": string | null,"instrucoes": string | null,"nome": string,"observacoes_aluno": string | null,"observacoes_profissional": string | null,"ordem": number,"origem_id": string | null,"repeticoes": string | null,"sessao_id": string,"video_path": string | null,"video_url": string | null
+                    "cardio": Json | null,"cardio_registro": Json | null,"carga_meta": string | null,"descanso_seg": number | null,"descricao": string | null,"grupo_descanso_seg": number | null,"grupo_id": string | null,"grupo_intervalo_seg": number | null,"grupo_muscular": string | null,"grupo_tipo": string | null,"id": string,"imagem_path": string | null,"instrucoes": string | null,"nome": string,"observacoes_aluno": string | null,"observacoes_profissional": string | null,"ordem": number,"origem_id": string | null,"progressao": string | null,"pse_alvo": number | null,"repeticoes": string | null,"sessao_id": string,"substituicao": Json | null,"substitutos": NonNullable<Json>,"tipo": string,"video_path": string | null,"video_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "descricao"?: string | null,"id"?: string,"imagem_path"?: string | null,"instrucoes"?: string | null,"nome": string,"observacoes_aluno"?: string | null,"observacoes_profissional"?: string | null,"ordem"?: number,"origem_id"?: string | null,"repeticoes"?: string | null,"sessao_id": string,"video_path"?: string | null,"video_url"?: string | null
+                    "cardio"?: Json | null,"cardio_registro"?: Json | null,"carga_meta"?: string | null,"descanso_seg"?: number | null,"descricao"?: string | null,"grupo_descanso_seg"?: number | null,"grupo_id"?: string | null,"grupo_intervalo_seg"?: number | null,"grupo_muscular"?: string | null,"grupo_tipo"?: string | null,"id"?: string,"imagem_path"?: string | null,"instrucoes"?: string | null,"nome": string,"observacoes_aluno"?: string | null,"observacoes_profissional"?: string | null,"ordem"?: number,"origem_id"?: string | null,"progressao"?: string | null,"pse_alvo"?: number | null,"repeticoes"?: string | null,"sessao_id": string,"substituicao"?: Json | null,"substitutos"?: NonNullable<Json>,"tipo"?: string,"video_path"?: string | null,"video_url"?: string | null
                   }
                   Update: {
-                    "descricao"?: string | null,"id"?: string,"imagem_path"?: string | null,"instrucoes"?: string | null,"nome"?: string,"observacoes_aluno"?: string | null,"observacoes_profissional"?: string | null,"ordem"?: number,"origem_id"?: string | null,"repeticoes"?: string | null,"sessao_id"?: string,"video_path"?: string | null,"video_url"?: string | null
+                    "cardio"?: Json | null,"cardio_registro"?: Json | null,"carga_meta"?: string | null,"descanso_seg"?: number | null,"descricao"?: string | null,"grupo_descanso_seg"?: number | null,"grupo_id"?: string | null,"grupo_intervalo_seg"?: number | null,"grupo_muscular"?: string | null,"grupo_tipo"?: string | null,"id"?: string,"imagem_path"?: string | null,"instrucoes"?: string | null,"nome"?: string,"observacoes_aluno"?: string | null,"observacoes_profissional"?: string | null,"ordem"?: number,"origem_id"?: string | null,"progressao"?: string | null,"pse_alvo"?: number | null,"repeticoes"?: string | null,"sessao_id"?: string,"substituicao"?: Json | null,"substitutos"?: NonNullable<Json>,"tipo"?: string,"video_path"?: string | null,"video_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -233,18 +233,24 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "sessoes"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sessao_exercicios_sessao_id_fkey"
+      columns: ["sessao_id"]
+isOneToOne: false
+      referencedRelation: "sessoes_volume"
+      referencedColumns: ["sessao_id"]
     }
                   ]
                 },"sessao_series": {
                   Row: {
-                    "carga": number | null,"id": string,"identificacao": string | null,"nome": string,"observacoes_planejadas": string | null,"ordem": number,"pse": number | null,"repeticoes": number | null,"repeticoes_planejadas": string | null,"salvo_em": string | null,"sessao_exercicio_id": string
+                    "carga": number | null,"carga_meta": string | null,"descanso_seg": number | null,"destaque": boolean,"duracao_seg": number | null,"etapas": Json | null,"id": string,"identificacao": string | null,"nome": string,"observacoes_planejadas": string | null,"ordem": number,"pse": number | null,"pse_alvo": number | null,"repeticoes": number | null,"repeticoes_planejadas": string | null,"salvo_em": string | null,"sessao_exercicio_id": string,"tecnica": string | null,"tecnica_config": Json | null,"tempo_seg": number | null,"tipo": string,"_serie_feita": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "_serie_feita"
                   Insert: {
-                    "carga"?: number | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes_planejadas"?: string | null,"ordem"?: number,"pse"?: number | null,"repeticoes"?: number | null,"repeticoes_planejadas"?: string | null,"salvo_em"?: string | null,"sessao_exercicio_id": string
+                    "carga"?: number | null,"carga_meta"?: string | null,"descanso_seg"?: number | null,"destaque"?: boolean,"duracao_seg"?: number | null,"etapas"?: Json | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes_planejadas"?: string | null,"ordem"?: number,"pse"?: number | null,"pse_alvo"?: number | null,"repeticoes"?: number | null,"repeticoes_planejadas"?: string | null,"salvo_em"?: string | null,"sessao_exercicio_id": string,"tecnica"?: string | null,"tecnica_config"?: Json | null,"tempo_seg"?: number | null,"tipo"?: string
                   }
                   Update: {
-                    "carga"?: number | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes_planejadas"?: string | null,"ordem"?: number,"pse"?: number | null,"repeticoes"?: number | null,"repeticoes_planejadas"?: string | null,"salvo_em"?: string | null,"sessao_exercicio_id"?: string
+                    "carga"?: number | null,"carga_meta"?: string | null,"descanso_seg"?: number | null,"destaque"?: boolean,"duracao_seg"?: number | null,"etapas"?: Json | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes_planejadas"?: string | null,"ordem"?: number,"pse"?: number | null,"pse_alvo"?: number | null,"repeticoes"?: number | null,"repeticoes_planejadas"?: string | null,"salvo_em"?: string | null,"sessao_exercicio_id"?: string,"tecnica"?: string | null,"tecnica_config"?: Json | null,"tempo_seg"?: number | null,"tipo"?: string
                   }
                   Relationships: [
                     {
@@ -283,14 +289,14 @@ isOneToOne: false
                   ]
                 },"treino_exercicios": {
                   Row: {
-                    "exercicio_id": string,"id": string,"instrucoes": string | null,"observacoes": string | null,"ordem": number,"repeticoes": string | null,"treino_id": string
+                    "cardio": Json | null,"carga_meta": string | null,"descanso_seg": number | null,"exercicio_id": string,"grupo_id": string | null,"id": string,"imagem_path": string | null,"instrucoes": string | null,"observacoes": string | null,"ordem": number,"progressao": string | null,"pse_alvo": number | null,"repeticoes": string | null,"tipo": string,"treino_id": string,"video_path": string | null,"video_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "exercicio_id": string,"id"?: string,"instrucoes"?: string | null,"observacoes"?: string | null,"ordem"?: number,"repeticoes"?: string | null,"treino_id": string
+                    "cardio"?: Json | null,"carga_meta"?: string | null,"descanso_seg"?: number | null,"exercicio_id": string,"grupo_id"?: string | null,"id"?: string,"imagem_path"?: string | null,"instrucoes"?: string | null,"observacoes"?: string | null,"ordem"?: number,"progressao"?: string | null,"pse_alvo"?: number | null,"repeticoes"?: string | null,"tipo"?: string,"treino_id": string,"video_path"?: string | null,"video_url"?: string | null
                   }
                   Update: {
-                    "exercicio_id"?: string,"id"?: string,"instrucoes"?: string | null,"observacoes"?: string | null,"ordem"?: number,"repeticoes"?: string | null,"treino_id"?: string
+                    "cardio"?: Json | null,"carga_meta"?: string | null,"descanso_seg"?: number | null,"exercicio_id"?: string,"grupo_id"?: string | null,"id"?: string,"imagem_path"?: string | null,"instrucoes"?: string | null,"observacoes"?: string | null,"ordem"?: number,"progressao"?: string | null,"pse_alvo"?: number | null,"repeticoes"?: string | null,"tipo"?: string,"treino_id"?: string,"video_path"?: string | null,"video_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -300,10 +306,62 @@ isOneToOne: false
       referencedRelation: "exercicios"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "treino_exercicios_grupo_id_fkey"
+      columns: ["grupo_id"]
+isOneToOne: false
+      referencedRelation: "treino_grupos"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "treino_exercicios_treino_id_fkey"
       columns: ["treino_id"]
 isOneToOne: false
       referencedRelation: "treinos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"treino_grupos": {
+                  Row: {
+                    "descanso_seg": number | null,"id": string,"intervalo_seg": number,"tipo": string,"treino_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "descanso_seg"?: number | null,"id"?: string,"intervalo_seg"?: number,"tipo"?: string,"treino_id": string
+                  }
+                  Update: {
+                    "descanso_seg"?: number | null,"id"?: string,"intervalo_seg"?: number,"tipo"?: string,"treino_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "treino_grupos_treino_id_fkey"
+      columns: ["treino_id"]
+isOneToOne: false
+      referencedRelation: "treinos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"treino_substitutos": {
+                  Row: {
+                    "exercicio_id": string,"id": string,"motivos": (string)[],"orientacao": string | null,"prioridade": number,"treino_exercicio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "exercicio_id": string,"id"?: string,"motivos"?: (string)[],"orientacao"?: string | null,"prioridade"?: number,"treino_exercicio_id": string
+                  }
+                  Update: {
+                    "exercicio_id"?: string,"id"?: string,"motivos"?: (string)[],"orientacao"?: string | null,"prioridade"?: number,"treino_exercicio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "treino_substitutos_exercicio_id_fkey"
+      columns: ["exercicio_id"]
+isOneToOne: false
+      referencedRelation: "exercicios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "treino_substitutos_treino_exercicio_id_fkey"
+      columns: ["treino_exercicio_id"]
+isOneToOne: false
+      referencedRelation: "treino_exercicios"
       referencedColumns: ["id"]
     }
                   ]
@@ -330,7 +388,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "sessoes_volume": {
+                  Row: {
+                    "aluno_id": string,"outras_feitas": number | null,"sessao_id": string,"validas_feitas": number | null,"validas_prescritas": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sessoes_aluno_id_fkey"
+      columns: ["aluno_id"]
+isOneToOne: false
+      referencedRelation: "alunos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "_aluno_apagar_senha":
@@ -359,11 +431,17 @@ isOneToOne: false
 "_aluno_registrar_falha":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"_cardio_valido":
+{ Args: { "c": Json }; Returns: boolean
+                           },
 "_config_json":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "_copiar_treino":
 { Args: { "p_ficha_destino": string,"p_nome": string,"p_ordem": number,"p_treino_id": string }; Returns: string
+                           },
+"_etapas_validas":
+{ Args: { "e": Json }; Returns: boolean
                            },
 "_exigir_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -371,8 +449,20 @@ isOneToOne: false
 "_feedback_validar":
 { Args: { "p_mensagem": string,"p_tipo": string }; Returns: undefined
                            },
+"_num_ok":
+{ Args: { "maximo": number,"minimo": number,"v": Json }; Returns: boolean
+                           },
+"_serie_feita":
+{ Args: { "ss": Omit<Database["public"]['Tables']["sessao_series"]['Row'], Database["public"]['Tables']["sessao_series"]['ComputedFields']> }; Returns: boolean
+                           },
 "_sessao_json":
 { Args: { "p_sessao_id": string }; Returns: Json
+                           },
+"_substitutos_json":
+{ Args: { "p_te_id": string }; Returns: Json
+                           },
+"_tecnica_valida":
+{ Args: { "c": Json,"p_tecnica": string }; Returns: boolean
                            },
 "_treino_previa_json":
 { Args: { "p_treino_id": string }; Returns: Json

@@ -26,6 +26,14 @@ const sufixo = Date.now().toString(36);
 const ALUNO = `Mariana Souza ${sufixo}`;
 const TREINO = `LOWER ${sufixo.slice(-3).toUpperCase()}`;
 
+/** Escolhe a PSE pela escala (folha com explicação de cada valor). */
+async function escolherPse(pagina, escopo, valor) {
+  await escopo.getByRole("button", { name: /^PSE: / }).click();
+  const folha = pagina.getByRole("dialog", { name: "Escala de PSE" });
+  await folha.getByRole("button", { name: new RegExp(`^${valor} `) }).click();
+  await folha.waitFor({ state: "detached" });
+}
+
 const browser = await chromium.launch();
 try {
   // ======================= PAINEL DO PROFISSIONAL =======================
@@ -123,10 +131,11 @@ try {
 
   // Exercício 1
   await p.getByRole("button", { name: "+ Adicionar exercício" }).click();
-  const ex = p.locator("ol > li").nth(0);
+  const itensEditor = p.locator("ol > li[aria-label^='Exercício']");
+  const ex = itensEditor.nth(0);
   await ex.getByLabel("Exercício (da biblioteca)").selectOption({ label: `Agachamento livre ${sufixo}` });
   await ex.getByLabel("Faixa de repetições").fill("6–8");
-  await ex.getByLabel("Instruções / descrição").fill("Desça até a coxa ficar paralela ao chão.");
+  await ex.getByLabel("Orientação de execução").fill("Desça até a coxa ficar paralela ao chão.");
   await ex.getByLabel("Observações do profissional").fill("Descanso de 2 min.");
   const nomes = ex.getByLabel("Nome da série");
   ok((await nomes.count()) === 3, "exercício novo vem com 3 séries");
@@ -134,7 +143,8 @@ try {
   await nomes.nth(1).fill("Top set");
   await nomes.nth(2).fill("Back-off");
   await ex.getByLabel("Repetições planejadas").nth(1).fill("6–8");
-  await ex.getByLabel("Observação da série").nth(1).fill("Até 1 repetição da falha");
+  await ex.getByRole("button", { name: "Mais opções da série" }).nth(1).click();
+  await ex.getByLabel("Orientação da série").fill("Até 1 repetição da falha");
   await ex.getByRole("button", { name: "+ Adicionar série" }).click();
   await ex.getByLabel("Nome da série").nth(3).fill("Drop set");
   await ex.getByLabel("Número ou identificação da série").nth(3).fill("4A");
@@ -146,7 +156,7 @@ try {
 
   // Exercício 2 (criado na hora) e exercício 3 (com vídeo)
   await p.getByRole("button", { name: "+ Adicionar exercício" }).click();
-  const ex2 = p.locator("ol > li").nth(1);
+  const ex2 = itensEditor.nth(1);
   await ex2.getByRole("button", { name: "+ Novo" }).click();
   await ex2.getByLabel("Nome do novo exercício").fill(`Cadeira extensora ${sufixo}`);
   await ex2.getByRole("button", { name: "Criar" }).click();
@@ -154,7 +164,7 @@ try {
   ok(true, "exercício novo criado direto no editor");
   await ex2.getByRole("button", { name: "Excluir série" }).nth(2).click();
   await p.getByRole("button", { name: "+ Adicionar exercício" }).click();
-  const ex3 = p.locator("ol > li").nth(2);
+  const ex3 = itensEditor.nth(2);
   await ex3.getByLabel("Exercício (da biblioteca)").selectOption({ label: `Passada no Smith ${sufixo}` });
   await ex3.locator("video").waitFor();
   ok(true, "prévia do vídeo do exercício no editor");
@@ -174,7 +184,7 @@ try {
   );
   ok(sql(`select dias_semana::text, capa_path like 'capas/%' from treinos where id='${treinoId}'`).includes("|t"), "dias da semana e capa gravados");
   await p.reload();
-  ok((await p.locator("ol > li").count()) === 3, "após recarregar, o editor mostra os 3 exercícios salvos");
+  ok((await itensEditor.count()) === 3, "após recarregar, o editor mostra os 3 exercícios salvos");
 
   console.log("\n[5] Duplicar, reordenar e excluir treinos; duplicar ficha");
   await p.goto(fichaUrl);
@@ -249,7 +259,7 @@ try {
     const f = series.nth(i);
     if (carga !== null) await f.getByLabel("Carga (kg)").fill(carga);
     if (reps !== null) await f.getByLabel("Repetições").fill(reps);
-    if (pse !== null) await f.getByLabel("PSE").selectOption(pse);
+    if (pse !== null) await escolherPse(a, f, pse);
   };
   await preencher(0, "40", "8", "7");
   await preencher(1, "32,5", "10", "9");

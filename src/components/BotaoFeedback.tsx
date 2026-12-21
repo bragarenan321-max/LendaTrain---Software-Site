@@ -78,7 +78,7 @@ export function BotaoFeedback({ token, classe }: { token?: string; classe?: stri
                     value={mensagem}
                     onChange={(e) => setMensagem(e.target.value)}
                     placeholder={tipo === "problema" ? "O que aconteceu? Em qual tela?" : tipo === "sugestao" ? "O que poderia melhorar?" : "O que você gostou?"}
-                    className="campo py-3 text-[16px] text-white"
+                    className="resize-none campo py-3 text-[16px] text-white"
                   />
                 </label>
                 {estado && estado !== "enviando" && <p role="alert" className="text-sm text-vermelho-texto">{estado}</p>}
