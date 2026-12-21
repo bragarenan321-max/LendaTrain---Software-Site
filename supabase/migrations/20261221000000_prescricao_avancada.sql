@@ -148,7 +148,7 @@ alter table public.series_planejadas
 
 update public.series_planejadas set tipo = case
   when nome ~* 'aquec' then 'aquecimento'
-  when nome ~* '(prepar|aproxima)' then 'preparatoria'
+  when nome ~* '(prepar|prepat|aproxima)' then 'preparatoria'
   else 'valida' end;
 
 -- ============================================================
@@ -184,7 +184,7 @@ alter table public.sessao_series
 
 update public.sessao_series set tipo = case
   when nome ~* 'aquec' then 'aquecimento'
-  when nome ~* '(prepar|aproxima)' then 'preparatoria'
+  when nome ~* '(prepar|prepat|aproxima)' then 'preparatoria'
   else 'valida' end;
 
 -- Série "feita" = o aluno anotou alguma coisa nela. A MESMA regra vale no app (src/lib/volume.ts).
