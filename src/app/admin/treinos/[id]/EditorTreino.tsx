@@ -286,7 +286,7 @@ export function EditorTreino({ inicial, biblioteca: bibliotecaInicial, fichaId }
                     <input inputMode="numeric" value={txt(grupo.intervalo_seg)} onChange={(e) => setGrupo(grupo.id, { intervalo_seg: numero(e.target.value) ?? 0 })} className="campo-admin h-9 w-40" />
                   </label>
                   <label className="rotulo">
-                    Descanso após a dupla (s)
+                    <span>Descanso após a dupla (s)</span>
                     <input inputMode="numeric" value={txt(grupo.descanso_seg)} onChange={(e) => setGrupo(grupo.id, { descanso_seg: numero(e.target.value) })} placeholder="Ex.: 90" className="campo-admin h-9 w-40" />
                   </label>
                   <button type="button" className="botao-perigo h-9 text-sm sm:ml-auto" onClick={() => desagrupar(grupo.id)}>Desfazer bi-set</button>
@@ -426,7 +426,7 @@ function CartaoItem({
                 <input value={item.repeticoes} onChange={(e) => onMudar({ repeticoes: e.target.value })} placeholder={item.tipo === "isometrico" ? "Ex.: 3 × 30 s" : "Ex.: 10 a 12"} className="campo-admin" />
               </label>
               <label className="rotulo">
-                Meta de carga
+                <span>Meta de carga</span>
                 <input value={item.carga_meta} onChange={(e) => onMudar({ carga_meta: e.target.value })} placeholder="Ex.: 30 kg" className="campo-admin" />
               </label>
               <label className="rotulo">
@@ -450,7 +450,7 @@ function CartaoItem({
               <input value={item.observacoes} onChange={(e) => onMudar({ observacoes: e.target.value })} placeholder="Ex.: atenção ao joelho esquerdo" className="campo-admin" />
             </label>
             <label className="rotulo">
-              Recomendação de progressão
+              <span>Recomendação de progressão</span>
               <input value={item.progressao} onChange={(e) => onMudar({ progressao: e.target.value })} placeholder="Ex.: fez 12 reps em todas? suba 2 kg" className="campo-admin" />
             </label>
           </div>
@@ -532,7 +532,7 @@ function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: Ser
                   </select>
                 </label>
                 <label className="rotulo text-[11px]">
-                  Nome
+                  <span>Nome</span>
                   <input aria-label="Nome da série" list="sugestoes-serie" value={s.nome} onChange={(e) => setSerie(j, { nome: e.target.value })} placeholder="Ex.: Top set" className="campo-admin h-9 font-semibold" />
                 </label>
                 {iso ? (
@@ -542,7 +542,7 @@ function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: Ser
                   </label>
                 ) : (
                   <label className="rotulo text-[11px] max-sm:col-span-2">
-                    Reps
+                    <span>Reps</span>
                     <input aria-label="Repetições planejadas" value={s.repeticoes} onChange={(e) => setSerie(j, { repeticoes: e.target.value })} placeholder="8–10" className="campo-admin h-9" />
                   </label>
                 )}
@@ -573,7 +573,7 @@ function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: Ser
                   </div>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={s.destaque} onChange={(e) => setSerie(j, { destaque: e.target.checked })} className="h-4 w-4 accent-[#b4020e]" />
-                    Destacar esta orientação para o aluno (importante)
+                    <span>Destacar esta orientação para o aluno (importante)</span>
                   </label>
                   {!iso && (
                     <EditorTecnica serie={s} onMudar={(p) => setSerie(j, p)} />
@@ -629,7 +629,7 @@ function EditorTecnica({ serie, onMudar }: { serie: SeriePrescrita; onMudar: (p:
               </label>
               <span className="pb-2 text-sm text-cinza">ou</span>
               <label className="rotulo text-[11px]">
-                Carga (kg)
+                <span>Carga (kg)</span>
                 <input aria-label={`Redução ${k + 1} carga em kg`} inputMode="decimal" value={txt(e.carga)} onChange={(ev) => setDrop({ etapas: drop.etapas.map((x, z) => (z === k ? { ...x, carga: numero(ev.target.value), reducao_pct: numero(ev.target.value) !== null ? null : x.reducao_pct } : x)) })} className="campo-admin h-9 w-24" />
               </label>
               <label className="rotulo text-[11px]">
@@ -642,11 +642,11 @@ function EditorTecnica({ serie, onMudar }: { serie: SeriePrescrita; onMudar: (p:
           <div className="flex flex-wrap items-end gap-3">
             <button type="button" disabled={drop.etapas.length >= 6} className="botao-secundario h-9 text-sm" onClick={() => setDrop({ etapas: [...drop.etapas, { reducao_pct: 20, repeticoes: "" }] })}>+ Redução</button>
             <label className="rotulo text-[11px]">
-              Descanso entre etapas (s, 0 = sem descanso)
+              <span>Descanso entre etapas (s, 0 = sem descanso)</span>
               <input aria-label="Descanso entre as etapas do dropset" inputMode="numeric" value={txt(drop.descanso_seg)} onChange={(ev) => setDrop({ descanso_seg: numero(ev.target.value) })} className="campo-admin h-9 w-32" />
             </label>
             <label className="rotulo flex-1 text-[11px]">
-              Orientação do dropset
+              <span>Orientação do dropset</span>
               <input aria-label="Orientação do dropset" value={drop.orientacao ?? ""} onChange={(ev) => setDrop({ orientacao: ev.target.value })} placeholder="Ex.: troque o pino rápido, sem soltar o aparelho" className="campo-admin h-9" />
             </label>
           </div>
@@ -655,7 +655,7 @@ function EditorTecnica({ serie, onMudar }: { serie: SeriePrescrita; onMudar: (p:
       {myo && (
         <div className="grid gap-3 rounded-lg bg-superficie p-3 sm:grid-cols-4" aria-label="Configuração do myo-reps">
           <label className="rotulo text-[11px]">
-            Série de ativação (reps)
+            <span>Série de ativação (reps)</span>
             <input aria-label="Repetições da ativação" value={myo.ativacao_reps} onChange={(e) => setMyo({ ativacao_reps: e.target.value })} className="campo-admin h-9" />
           </label>
           <label className="rotulo text-[11px]">
@@ -663,7 +663,7 @@ function EditorTecnica({ serie, onMudar }: { serie: SeriePrescrita; onMudar: (p:
             <input aria-label="Pausa entre blocos em segundos" inputMode="numeric" value={txt(myo.descanso_seg)} onChange={(e) => setMyo({ descanso_seg: numero(e.target.value) ?? 0 })} className="campo-admin h-9" />
           </label>
           <label className="rotulo text-[11px]">
-            Reps por bloco
+            <span>Reps por bloco</span>
             <input aria-label="Repetições por bloco" value={myo.bloco_reps} onChange={(e) => setMyo({ bloco_reps: e.target.value })} className="campo-admin h-9" />
           </label>
           <label className="rotulo text-[11px]">

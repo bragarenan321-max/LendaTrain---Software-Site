@@ -37,9 +37,17 @@ export async function POST(req: Request) {
   if (error) {
     const m = error.message ?? "";
     const conhecido = ["link_invalido", "aluno_inativo", "treino_nao_encontrado", "sessao_nao_encontrada", "sessao_finalizada", "serie_nao_encontrada", "exercicio_nao_encontrado", "substituto_invalido", "dados_invalidos"].find((e) => m.includes(e));
-    const status = conhecido === "sessao_finalizada" ? 409 : conhecido === "substituto_invalido" || conhecido === "dados_invalidos" ? 422 : conhecido ? 403 : error.code === "22P02" || error.code === "23514" ? 422 : 500;
+    const status = statusDoErro(conhecido, error.code);
     if (status === 500) await registrarErro("aluno", `Falha em ${acao}: ${m}`, error.code, "/api/aluno");
     return NextResponse.json({ erro: conhecido ?? "falha" }, { status });
   }
   return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+}
+
+function statusDoErro(conhecido: string | undefined, codigo: string | undefined): number {
+  if (conhecido === "sessao_finalizada") return 409;
+  if (conhecido === "substituto_invalido" || conhecido === "dados_invalidos") return 422;
+  if (conhecido) return 403;
+  if (codigo === "22P02" || codigo === "23514") return 422;
+  return 500;
 }

@@ -4,7 +4,6 @@
 // histórico preservado, campo de observações sem alça e relatórios.
 // Uso: node testes/e2e-prescricao.mjs   (com `supabase start` e `npm run build && npm start` rodando)
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
@@ -392,4 +391,3 @@ try {
 } finally {
   await browser.close();
 }
-void readFileSync;

@@ -136,10 +136,10 @@ export function Folha({ titulo, onFechar, children }: { titulo: string; onFechar
     };
   }, [onFechar]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label={titulo} onClick={onFechar}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label={titulo}>
+      <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default" onClick={onFechar} />
       <div
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-3xl border-t-4 border-vermelho bg-[#0d0d0d] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
-        onClick={(e) => e.stopPropagation()}
+        className="relative flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-3xl border-t-4 border-vermelho bg-[#0d0d0d] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="titulo text-[28px] leading-none">{titulo}</h2>

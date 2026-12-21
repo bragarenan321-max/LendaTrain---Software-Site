@@ -121,11 +121,11 @@ function FormExercicio({ inicial, onFechar }: { inicial: DadosExercicio; onFecha
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="rotulo">
-            Grupo muscular
+            <span>Grupo muscular</span>
             <input list="grupos-musculares" value={dados.grupo_muscular ?? ""} onChange={(e) => set({ grupo_muscular: e.target.value })} placeholder="Ex.: Quadríceps" className="campo-admin" />
           </label>
           <label className="rotulo">
-            Padrão de movimento
+            <span>Padrão de movimento</span>
             <input list="padroes-movimento" value={dados.padrao_movimento ?? ""} onChange={(e) => set({ padrao_movimento: e.target.value })} placeholder="Ex.: Agachar" className="campo-admin" />
           </label>
         </div>
@@ -137,7 +137,7 @@ function FormExercicio({ inicial, onFechar }: { inicial: DadosExercicio; onFecha
         </datalist>
         <p className="-mt-2 text-[13px] text-cinza">Usados para sugerir substituições parecidas e mostrados ao aluno.</p>
         <label className="rotulo">
-          Descrição / instruções gerais
+          <span>Descrição / instruções gerais</span>
           <textarea value={dados.descricao ?? ""} onChange={(e) => set({ descricao: e.target.value })} rows={3} className="campo-admin h-auto resize-none py-2" placeholder="Aparece para o aluno junto do exercício" />
         </label>
 

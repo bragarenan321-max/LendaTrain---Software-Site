@@ -73,7 +73,7 @@ export function avisar(longo = false) {
 }
 
 const restanteDe = (e: Estado, agora: number) =>
-  e.restantePausado !== null ? e.restantePausado : e.fimEm !== null ? Math.min(e.total, Math.max(0, (e.fimEm - agora) / 1000)) : e.total;
+  e.restantePausado ?? (e.fimEm !== null ? Math.min(e.total, Math.max(0, (e.fimEm - agora) / 1000)) : e.total);
 
 export function ProvedorTemporizador({ children }: { children: ReactNode }) {
   const [atual, setAtual] = useState<Estado | null>(null);
