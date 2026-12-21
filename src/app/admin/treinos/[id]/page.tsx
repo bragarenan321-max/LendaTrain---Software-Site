@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
 import { exigirAdmin } from "@/lib/admin";
+import type { Cardio, ConfigTecnica, GrupoPrescrito, Motivo, Tecnica, TipoExercicio, TipoSerie } from "@/lib/prescricao";
 import { EditorTreino, type ExercicioBiblioteca, type ItemTreino } from "./EditorTreino";
 
 export default async function PaginaTreino({ params }: PageProps<"/admin/treinos/[id]">) {
@@ -10,11 +11,11 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
     supabase
       .from("treinos")
       .select(
-        "id, nome, capa_path, dias_semana, fichas(id, nome, aluno_id, alunos(id, nome, token)), treino_exercicios(id, exercicio_id, ordem, repeticoes, instrucoes, observacoes, series_planejadas(id, ordem, nome, identificacao, repeticoes, observacoes))",
+        "id, nome, capa_path, dias_semana, fichas(id, nome, aluno_id, alunos(id, nome, token)), treino_grupos(id, tipo, intervalo_seg, descanso_seg), treino_exercicios(id, exercicio_id, ordem, repeticoes, instrucoes, observacoes, tipo, descanso_seg, carga_meta, pse_alvo, progressao, imagem_path, video_path, video_url, cardio, grupo_id, treino_substitutos(exercicio_id, prioridade, motivos, orientacao), series_planejadas(id, ordem, nome, identificacao, repeticoes, observacoes, tipo, descanso_seg, tempo_seg, carga_meta, pse_alvo, destaque, tecnica, tecnica_config))",
       )
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("exercicios").select("id, nome, imagem_path, video_path, video_url, arquivado").order("nome"),
+    supabase.from("exercicios").select("id, nome, imagem_path, video_path, video_url, grupo_muscular, padrao_movimento, arquivado").order("nome"),
   ]);
   if (!treino) notFound();
   const ficha = treino.fichas as unknown as { id: string; nome: string; alunos: { id: string; nome: string; token: string } };
@@ -24,9 +25,22 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
     .map((te) => ({
       id: te.id,
       exercicio_id: te.exercicio_id,
+      tipo: te.tipo as TipoExercicio,
       repeticoes: te.repeticoes ?? "",
       instrucoes: te.instrucoes ?? "",
       observacoes: te.observacoes ?? "",
+      descanso_seg: te.descanso_seg,
+      carga_meta: te.carga_meta ?? "",
+      pse_alvo: te.pse_alvo,
+      progressao: te.progressao ?? "",
+      imagem_path: te.imagem_path,
+      video_path: te.video_path,
+      video_url: te.video_url,
+      cardio: te.cardio as Cardio | null,
+      grupo_id: te.grupo_id,
+      substitutos: [...te.treino_substitutos]
+        .sort((a, b) => a.prioridade - b.prioridade)
+        .map((su) => ({ exercicio_id: su.exercicio_id, motivos: su.motivos as Motivo[], orientacao: su.orientacao ?? "" })),
       series: [...te.series_planejadas]
         .sort((a, b) => a.ordem - b.ordem)
         .map((s) => ({
@@ -35,8 +49,17 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
           identificacao: s.identificacao ?? "",
           repeticoes: s.repeticoes ?? "",
           observacoes: s.observacoes ?? "",
+          tipo: s.tipo as TipoSerie,
+          descanso_seg: s.descanso_seg,
+          tempo_seg: s.tempo_seg,
+          carga_meta: s.carga_meta ?? "",
+          pse_alvo: s.pse_alvo,
+          destaque: s.destaque,
+          tecnica: s.tecnica as Tecnica | null,
+          tecnica_config: s.tecnica_config as ConfigTecnica | null,
         })),
     }));
+  const grupos: GrupoPrescrito[] = treino.treino_grupos.map((g) => ({ id: g.id, tipo: "biset", intervalo_seg: g.intervalo_seg, descanso_seg: g.descanso_seg }));
 
   return (
     <>
@@ -50,7 +73,7 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
       />
       <EditorTreino
         key={treino.id}
-        inicial={{ id: treino.id, nome: treino.nome, capa_path: treino.capa_path, dias_semana: treino.dias_semana, exercicios: itens }}
+        inicial={{ id: treino.id, nome: treino.nome, capa_path: treino.capa_path, dias_semana: treino.dias_semana, grupos, exercicios: itens }}
         biblioteca={(biblioteca ?? []) as ExercicioBiblioteca[]}
         fichaId={ficha.id}
       />

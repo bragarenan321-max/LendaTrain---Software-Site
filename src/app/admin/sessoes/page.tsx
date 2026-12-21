@@ -20,6 +20,11 @@ export default async function Sessoes({ searchParams }: PageProps<"/admin/sessoe
     consulta,
     supabase.from("alunos").select("id, nome").order("nome"),
   ]);
+  const ids = (sessoes ?? []).map((x) => x.id);
+  const { data: volumes } = ids.length
+    ? await supabase.from("sessoes_volume").select("sessao_id, validas_feitas, validas_prescritas").in("sessao_id", ids)
+    : { data: [] };
+  const volume = new Map((volumes ?? []).map((v) => [v.sessao_id, v]));
   const paginas = Math.max(1, Math.ceil((count ?? 0) / POR_PAGINA));
   const q = (p: number) => `/admin/sessoes?${new URLSearchParams({ ...(aluno ? { aluno } : {}), pagina: String(p) })}`;
 
@@ -37,13 +42,14 @@ export default async function Sessoes({ searchParams }: PageProps<"/admin/sessoe
         <p className="cartao-admin text-cinza">Nenhuma sessão registrada.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-linha bg-superficie">
-          <table className="w-full min-w-[640px] text-left text-[15px]">
+          <table className="w-full min-w-[760px] text-left text-[15px]">
             <thead className="border-b border-linha text-[12px] tracking-wide text-cinza uppercase">
               <tr>
                 <th className="px-5 py-3 font-semibold">Data</th>
                 <th className="px-5 py-3 font-semibold">Aluno</th>
                 <th className="px-5 py-3 font-semibold">Treino</th>
                 <th className="px-5 py-3 font-semibold">Duração</th>
+                <th className="px-5 py-3 font-semibold" title="Somente séries do tipo válida (sem aquecimento e preparo)">Séries válidas</th>
                 <th className="px-5 py-3 font-semibold">Situação</th>
               </tr>
             </thead>
@@ -56,6 +62,7 @@ export default async function Sessoes({ searchParams }: PageProps<"/admin/sessoe
                     <td className="px-5 py-3"><Link href={`/admin/alunos/${s.aluno_id}`} className="hover:text-vermelho-texto">{s.aluno_nome}</Link></td>
                     <td className="px-5 py-3">{s.treino_nome}</td>
                     <td className="px-5 py-3 text-cinza">{formatarDuracao(d)}</td>
+                    <td className="px-5 py-3">{volume.get(s.id) ? `${volume.get(s.id)!.validas_feitas} de ${volume.get(s.id)!.validas_prescritas}` : "—"}</td>
                     <td className="px-5 py-3">
                       {s.status === "finalizada" ? <span className="text-sucesso">Finalizada</span> : <span className="text-amber-300">Em andamento</span>}
                     </td>

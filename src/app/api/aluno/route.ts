@@ -36,8 +36,8 @@ export async function POST(req: Request) {
   const { data, error } = await chamada;
   if (error) {
     const m = error.message ?? "";
-    const conhecido = ["link_invalido", "aluno_inativo", "treino_nao_encontrado", "sessao_nao_encontrada", "sessao_finalizada", "serie_nao_encontrada", "exercicio_nao_encontrado"].find((e) => m.includes(e));
-    const status = conhecido === "sessao_finalizada" ? 409 : conhecido ? 403 : error.code === "22P02" || error.code === "23514" ? 422 : 500;
+    const conhecido = ["link_invalido", "aluno_inativo", "treino_nao_encontrado", "sessao_nao_encontrada", "sessao_finalizada", "serie_nao_encontrada", "exercicio_nao_encontrado", "substituto_invalido", "dados_invalidos"].find((e) => m.includes(e));
+    const status = conhecido === "sessao_finalizada" ? 409 : conhecido === "substituto_invalido" || conhecido === "dados_invalidos" ? 422 : conhecido ? 403 : error.code === "22P02" || error.code === "23514" ? 422 : 500;
     if (status === 500) await registrarErro("aluno", `Falha em ${acao}: ${m}`, error.code, "/api/aluno");
     return NextResponse.json({ erro: conhecido ?? "falha" }, { status });
   }

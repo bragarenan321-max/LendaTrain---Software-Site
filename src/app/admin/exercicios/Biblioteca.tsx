@@ -2,13 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { MidiaExercicio } from "@/components/Midia";
-import { analisarVideo } from "@/lib/midia";
-import { enviarImagem, enviarVideo, LIMITE_VIDEO_MB } from "@/lib/upload";
+import { CamposMidia, linkDeVideoInvalido } from "@/components/CamposMidia";
+import { GRUPOS_MUSCULARES, PADROES_MOVIMENTO } from "@/lib/prescricao";
 import { arquivarExercicio, excluirExercicio, salvarExercicio, type DadosExercicio } from "../actions";
 
 type Exercicio = DadosExercicio & { id: string; arquivado: boolean };
 
-const VAZIO: DadosExercicio = { nome: "", descricao: "", imagem_path: null, video_path: null, video_url: "" };
+const VAZIO: DadosExercicio = { nome: "", descricao: "", imagem_path: null, video_path: null, video_url: "", grupo_muscular: "", padrao_movimento: "" };
 
 export function Biblioteca({ exercicios, usos }: { exercicios: Exercicio[]; usos: Record<string, number> }) {
   const [busca, setBusca] = useState("");
@@ -43,6 +43,9 @@ export function Biblioteca({ exercicios, usos }: { exercicios: Exercicio[]; usos
               </div>
               <div className="flex flex-1 flex-col gap-2 p-4">
                 <p className="font-semibold">{e.nome}</p>
+                {(e.grupo_muscular || e.padrao_movimento) && (
+                  <p className="text-[13px] text-cinza">{[e.grupo_muscular, e.padrao_movimento].filter(Boolean).join(" · ")}</p>
+                )}
                 <p className="text-[13px] text-cinza">
                   {usos[e.id] ? `Usado em ${usos[e.id]} treino${usos[e.id] > 1 ? "s" : ""}` : "Não usado em treinos"}
                   {e.video_path ? " · vídeo enviado" : e.video_url ? " · vídeo por link" : ""}
@@ -87,37 +90,22 @@ function AcoesExercicio({ exercicio, usado }: { exercicio: Exercicio; usado: boo
 }
 
 function FormExercicio({ inicial, onFechar }: { inicial: DadosExercicio; onFechar: () => void }) {
-  const [dados, setDados] = useState<DadosExercicio>({ ...inicial, descricao: inicial.descricao ?? "", video_url: inicial.video_url ?? "" });
-  const [modoVideo, setModoVideo] = useState<"link" | "arquivo">(inicial.video_path ? "arquivo" : "link");
-  const [enviando, setEnviando] = useState("");
+  const [dados, setDados] = useState<DadosExercicio>({
+    ...inicial,
+    descricao: inicial.descricao ?? "",
+    grupo_muscular: inicial.grupo_muscular ?? "",
+    padrao_movimento: inicial.padrao_movimento ?? "",
+  });
+  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [pendente, iniciar] = useTransition();
   const set = (p: Partial<DadosExercicio>) => setDados((d) => ({ ...d, ...p }));
-  const linkInvalido = !!dados.video_url?.trim() && !analisarVideo(dados.video_url);
-
-  async function upload(tipo: "imagem" | "video", arquivo?: File) {
-    if (!arquivo) return;
-    setErro("");
-    setEnviando(tipo === "imagem" ? "Enviando imagem…" : "Enviando vídeo…");
-    try {
-      if (tipo === "imagem") set({ imagem_path: await enviarImagem("exercicios", arquivo) });
-      else set({ video_path: await enviarVideo(arquivo), video_url: "" });
-    } catch (e) {
-      setErro((e as Error).message);
-    } finally {
-      setEnviando("");
-    }
-  }
+  const linkInvalido = linkDeVideoInvalido(dados);
 
   function salvar() {
     setErro("");
-    const final: DadosExercicio = {
-      ...dados,
-      video_path: modoVideo === "arquivo" ? dados.video_path : null,
-      video_url: modoVideo === "link" ? dados.video_url : null,
-    };
     iniciar(async () => {
-      const r = await salvarExercicio(final);
+      const r = await salvarExercicio(dados);
       if (r.ok) onFechar();
       else setErro(r.erro ?? "Erro ao salvar.");
     });
@@ -131,54 +119,33 @@ function FormExercicio({ inicial, onFechar }: { inicial: DadosExercicio; onFecha
           Nome do exercício *
           <input autoFocus value={dados.nome} onChange={(e) => set({ nome: e.target.value })} placeholder="Ex.: Passada no Smith" className="campo-admin" />
         </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="rotulo">
+            Grupo muscular
+            <input list="grupos-musculares" value={dados.grupo_muscular ?? ""} onChange={(e) => set({ grupo_muscular: e.target.value })} placeholder="Ex.: Quadríceps" className="campo-admin" />
+          </label>
+          <label className="rotulo">
+            Padrão de movimento
+            <input list="padroes-movimento" value={dados.padrao_movimento ?? ""} onChange={(e) => set({ padrao_movimento: e.target.value })} placeholder="Ex.: Agachar" className="campo-admin" />
+          </label>
+        </div>
+        <datalist id="grupos-musculares">
+          {GRUPOS_MUSCULARES.map((g) => <option key={g} value={g} />)}
+        </datalist>
+        <datalist id="padroes-movimento">
+          {PADROES_MOVIMENTO.map((g) => <option key={g} value={g} />)}
+        </datalist>
+        <p className="-mt-2 text-[13px] text-cinza">Usados para sugerir substituições parecidas e mostrados ao aluno.</p>
         <label className="rotulo">
           Descrição / instruções gerais
-          <textarea value={dados.descricao ?? ""} onChange={(e) => set({ descricao: e.target.value })} rows={3} className="campo-admin h-auto py-2" placeholder="Aparece para o aluno junto do exercício" />
+          <textarea value={dados.descricao ?? ""} onChange={(e) => set({ descricao: e.target.value })} rows={3} className="campo-admin h-auto resize-none py-2" placeholder="Aparece para o aluno junto do exercício" />
         </label>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-[13px] text-cinza">Imagem demonstrativa (JPG, PNG, WebP ou GIF; é reduzida automaticamente)</span>
-          <div className="flex flex-wrap gap-2">
-            <label className="botao-secundario cursor-pointer text-sm">
-              {dados.imagem_path ? "Trocar imagem" : "Enviar imagem"}
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload("imagem", e.target.files?.[0])} />
-            </label>
-            {dados.imagem_path && <button type="button" className="botao-perigo text-sm" onClick={() => set({ imagem_path: null })}>Remover imagem</button>}
-          </div>
-        </div>
+        <CamposMidia valor={dados} onMudar={(v) => set(v)} onEnviando={setEnviando} />
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-[13px] text-cinza">Vídeo demonstrativo (opcional)</legend>
-          <div className="flex gap-2">
-            <button type="button" aria-pressed={modoVideo === "link"} onClick={() => setModoVideo("link")}
-              className={`botao h-9 border text-sm ${modoVideo === "link" ? "border-vermelho bg-vermelho" : "border-borda"}`}>Link (YouTube, Vimeo)</button>
-            <button type="button" aria-pressed={modoVideo === "arquivo"} onClick={() => setModoVideo("arquivo")}
-              className={`botao h-9 border text-sm ${modoVideo === "arquivo" ? "border-vermelho bg-vermelho" : "border-borda"}`}>Enviar arquivo</button>
-          </div>
-          {modoVideo === "link" ? (
-            <>
-              <input value={dados.video_url ?? ""} onChange={(e) => set({ video_url: e.target.value })} placeholder="https://youtu.be/…" aria-label="Link do vídeo" className="campo-admin" />
-              {linkInvalido && <p className="text-sm text-vermelho-texto">Link inválido.</p>}
-              <p className="text-[13px] text-cinza">Recomendado: vídeo &quot;não listado&quot; no YouTube (grátis e sem limite de acesso).</p>
-            </>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2">
-                <label className="botao-secundario cursor-pointer text-sm">
-                  {dados.video_path ? "Trocar vídeo" : "Escolher vídeo"}
-                  <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={(e) => upload("video", e.target.files?.[0])} />
-                </label>
-                {dados.video_path && <button type="button" className="botao-perigo text-sm" onClick={() => set({ video_path: null })}>Remover vídeo</button>}
-              </div>
-              <p className="text-[13px] text-cinza">Ideal para clipes curtos (até ~10 s, sem som). Máximo {LIMITE_VIDEO_MB} MB.</p>
-            </>
-          )}
-        </fieldset>
-
-        {enviando && <p role="status" className="text-sm text-cinza">{enviando}</p>}
         {erro && <p role="alert" className="text-sm text-vermelho-texto">{erro}</p>}
         <div className="flex gap-2">
-          <button type="button" disabled={pendente || !!enviando || !dados.nome.trim() || linkInvalido} onClick={salvar} className="botao-primario">
+          <button type="button" disabled={pendente || enviando || !dados.nome.trim() || linkInvalido} onClick={salvar} className="botao-primario">
             {pendente ? "Salvando…" : "Salvar exercício"}
           </button>
           <button type="button" onClick={onFechar} className="botao-secundario">Cancelar</button>
@@ -188,10 +155,10 @@ function FormExercicio({ inicial, onFechar }: { inicial: DadosExercicio; onFecha
         <span className="text-[13px] text-cinza">Prévia (como o aluno verá)</span>
         <div className="aspect-[4/5] overflow-hidden rounded-xl border-[3px] border-vermelho bg-cartao">
           <MidiaExercicio
-            key={`${dados.imagem_path}-${dados.video_path}-${dados.video_url}-${modoVideo}`}
+            key={`${dados.imagem_path}-${dados.video_path}-${dados.video_url}`}
             imagem_path={dados.imagem_path}
-            video_path={modoVideo === "arquivo" ? dados.video_path : null}
-            video_url={modoVideo === "link" && !linkInvalido ? dados.video_url : null}
+            video_path={dados.video_path}
+            video_url={!linkInvalido ? dados.video_url : null}
             nome={dados.nome || "Exercício"}
           />
         </div>

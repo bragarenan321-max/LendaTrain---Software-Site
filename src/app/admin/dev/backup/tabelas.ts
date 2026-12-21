@@ -5,6 +5,8 @@ export const TABELAS_BACKUP = {
   treinos: { rotulo: "Treinos", colunas: "*" },
   treino_exercicios: { rotulo: "Exercícios dos treinos", colunas: "*" },
   series_planejadas: { rotulo: "Séries planejadas", colunas: "*" },
+  treino_grupos: { rotulo: "Bi-sets", colunas: "*" },
+  treino_substitutos: { rotulo: "Substituições de exercícios", colunas: "*" },
   exercicios: { rotulo: "Biblioteca de exercícios", colunas: "*" },
   sessoes: { rotulo: "Treinos realizados", colunas: "*" },
   sessao_exercicios: { rotulo: "Exercícios realizados", colunas: "*" },

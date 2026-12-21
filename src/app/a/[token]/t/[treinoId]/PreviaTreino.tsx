@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { Sessao } from "@/lib/tipos";
+import { descansoDaSerie, textoTempo } from "@/lib/prescricao";
+import type { ExercicioSessao, Sessao } from "@/lib/tipos";
+import { ehValida, textoSeriesExercicio } from "@/lib/volume";
 import { FaixaReps } from "./Repeticoes";
+import { DescricaoTecnica, MetasSerie, OrientacaoSerie, OrientacoesExercicio, ResumoCardio, SeloTipo, montarBlocos } from "./partes";
 
 /**
  * Prévia do treino: o aluno vê tudo o que vai fazer, sem cronômetro.
@@ -86,55 +89,75 @@ export function PreviaTreino({ token, sessao }: { token: string; sessao: Sessao 
             Seu treino <span className="text-cinza">· {sessao.exercicios.length} exercício{sessao.exercicios.length === 1 ? "" : "s"}</span>
           </h2>
         )}
-        {sessao.exercicios.map((ex, i) => {
-          const orientacoes = [ex.instrucoes, ex.descricao].filter(Boolean);
-          return (
-            <article key={ex.id} className="overflow-hidden rounded-[18px] border-2 border-vermelho bg-superficie" aria-labelledby={`ex-${ex.id}`}>
-              <div className="flex items-center justify-between gap-3 bg-vermelho px-4 py-3">
-                <div className="min-w-0">
-                  <p id={`ex-${ex.id}`} className="titulo text-[22px] leading-tight">{i + 1} - {ex.nome}</p>
-                  <p className="text-sm font-semibold">{ex.series.length} série{ex.series.length === 1 ? "" : "s"}</p>
-                </div>
-                <FaixaReps valor={ex.repeticoes} tamanho="exercicio" />
-              </div>
-              {(orientacoes.length > 0 || ex.observacoes_profissional) && (
-                <div className="flex flex-col gap-1.5 border-b border-linha px-4 py-3 text-[14px] leading-relaxed text-[#c8c8c8]">
-                  {orientacoes.map((o, k) => (
-                    <p key={k} className="whitespace-pre-wrap">
-                      {k === 0 && <strong className="text-white">Orientação: </strong>}
-                      {o}
-                    </p>
-                  ))}
-                  {ex.observacoes_profissional && (
-                    <p className="whitespace-pre-wrap">
-                      <strong className="text-white">Observação do treinador: </strong>
-                      {ex.observacoes_profissional}
-                    </p>
-                  )}
-                </div>
-              )}
-              {ex.series.length > 0 && (
-                <ul className="flex flex-col divide-y divide-linha px-4">
-                  {ex.series.map((s, j) => (
-                    <li key={s.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <p className="text-base font-bold">
-                          Série {s.identificacao || j + 1}
-                          {s.nome ? ` — ${s.nome}` : ""}
-                        </p>
-                        {s.observacoes_planejadas && <p className="text-[13px] text-cinza">{s.observacoes_planejadas}</p>}
-                      </div>
-                      <FaixaReps valor={s.repeticoes_planejadas} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          );
-        })}
+        {montarBlocos(sessao.exercicios).map((bl) =>
+          bl.tipo === "biset" ? (
+            <section key={bl.a.id} className="flex flex-col gap-3 border-l-4 border-vermelho pl-3" aria-label={`Bi-set ${bl.letra}`}>
+              <p className="titulo text-[24px] leading-none text-vermelho-texto">Bi-set {bl.letra}</p>
+              <p className="-mt-1 text-[14px] text-[#c8c8c8]">
+                1 série de {bl.letra}1{bl.a.grupo_intervalo_seg ? `, ${textoTempo(bl.a.grupo_intervalo_seg)} de intervalo,` : " e logo"} 1 série de {bl.letra}2
+                {bl.a.grupo_descanso_seg ? `; descanso de ${textoTempo(bl.a.grupo_descanso_seg)} e repete.` : "; repete."}
+              </p>
+              <CartaoPrevia ex={bl.a} rotulo={`${bl.letra}1`} />
+              <CartaoPrevia ex={bl.b} rotulo={`${bl.letra}2`} />
+            </section>
+          ) : (
+            <CartaoPrevia key={bl.ex.id} ex={bl.ex} rotulo={String(bl.indice + 1)} />
+          ),
+        )}
 
         {sessao.exercicios.length > 0 && botao(true)}
       </div>
     </main>
+  );
+}
+
+function CartaoPrevia({ ex, rotulo }: { ex: ExercicioSessao; rotulo: string }) {
+  return (
+    <article className="overflow-hidden rounded-[18px] border-2 border-vermelho bg-superficie" aria-labelledby={`ex-${ex.id}`}>
+      <div className="flex items-center justify-between gap-3 bg-vermelho px-4 py-3">
+        <div className="min-w-0">
+          <p id={`ex-${ex.id}`} className="titulo text-[22px] leading-tight">{rotulo} - {ex.nome}</p>
+          <p className="text-sm font-semibold">{ex.tipo === "cardio" ? "Cardio" : textoSeriesExercicio(ex)}{ex.tipo === "isometrico" ? " · isométrico" : ""}</p>
+        </div>
+        {ex.tipo !== "cardio" && <FaixaReps valor={ex.repeticoes} tamanho="exercicio" />}
+      </div>
+      <div className="border-b border-linha px-4 py-3 empty:hidden">
+        <OrientacoesExercicio ex={ex} compacto />
+      </div>
+      {ex.tipo === "cardio" && (
+        <div className="px-4 py-3">
+          <ResumoCardio ex={ex} />
+        </div>
+      )}
+      {ex.series.length > 0 && (
+        <ul className="flex flex-col divide-y divide-linha px-4">
+          {ex.series.map((s, j) => {
+            const desc = descansoDaSerie(s, ex);
+            return (
+              <li key={s.id} className={`flex flex-col gap-2 py-3 ${ehValida(s) ? "" : "opacity-80"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="text-base font-bold">
+                      Série {s.identificacao || j + 1}
+                      {s.nome ? ` — ${s.nome}` : ""}
+                    </p>
+                    <SeloTipo serie={s} />
+                    {desc ? <p className="text-[12px] text-sky-300">Descanso {textoTempo(desc)}</p> : null}
+                  </div>
+                  <MetasSerie serie={s} ex={ex} />
+                </div>
+                <OrientacaoSerie serie={s} />
+                <DescricaoTecnica serie={s} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {ex.substitutos.length > 0 && (
+        <p className="border-t border-linha px-4 py-2.5 text-[13px] text-cinza">
+          {ex.substitutos.length} alternativa{ex.substitutos.length === 1 ? "" : "s"} se o equipamento estiver ocupado ou indisponível.
+        </p>
+      )}
+    </article>
   );
 }
