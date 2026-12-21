@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AVISO_PSE_ACIMA, ESCALA_PSE, EXPLICACAO_PSE } from "@/lib/pse";
+import { AVISO_PSE_ACIMA, ESCALA_PSE, rotuloPse } from "@/lib/pse";
 
 /** Cor de cada faixa da escala (fácil → difícil). */
 const corPse = (v: number) => (v <= 3 ? "bg-emerald-600" : v <= 5 ? "bg-lime-600" : v <= 7 ? "bg-amber-500" : v <= 8 ? "bg-orange-600" : "bg-red-700");
@@ -37,7 +37,7 @@ export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: stri
             ) : (
               <>
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[17px] font-bold text-white ${corPse(n)}`}>{n}</span>
-                <span className="truncate">{EXPLICACAO_PSE[n].descricao}</span>
+                {rotuloPse(n) && <span className="truncate">{rotuloPse(n)}</span>}
               </>
             )}
           </button>
@@ -65,7 +65,6 @@ export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: stri
           {alvo !== null && <p className="text-[13px] text-white">PSE prescrita pelo profissional: <strong>{alvo}</strong></p>}
           <ul className="flex flex-col gap-1.5">
             {[...ESCALA_PSE].reverse().map((p) => {
-              const ex = EXPLICACAO_PSE[p.valor];
               const marcado = n === p.valor;
               return (
                 <li key={p.valor}>
@@ -81,10 +80,9 @@ export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: stri
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[19px] font-bold ${corPse(p.valor)}`}>{p.valor}</span>
                     <span className="min-w-0">
                       <span className="block text-[15px] font-semibold">
-                        {ex.descricao}
-                        {alvo === p.valor && <span className="ml-2 rounded bg-white/15 px-1.5 text-[11px] font-bold">PRESCRITA</span>}
+                        {p.rotulo ?? ""}
+                        {alvo === p.valor && <> <span className="ml-1 rounded bg-white/15 px-1.5 text-[11px] font-bold">PRESCRITA</span></>}
                       </span>
-                      <span className="block text-[13px] text-cinza">{ex.intensidade}</span>
                     </span>
                   </button>
                 </li>
@@ -103,22 +101,10 @@ export function CampoPse({ valor, alvo, onMudar, rotulo = "PSE" }: { valor: stri
           <div className="flex items-center gap-4">
             <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[32px] font-bold ${corPse(n)}`}>{n}</span>
             <div>
-              <p className="text-[13px] text-cinza">Descrição do esforço</p>
-              <p className="titulo text-[24px] leading-tight">{EXPLICACAO_PSE[n].descricao}</p>
+              <p className="text-[13px] text-cinza">Descrição do Esforço Percebido</p>
+              <p className="titulo text-[24px] leading-tight">{rotuloPse(n) ?? "—"}</p>
             </div>
           </div>
-          <dl className="flex flex-col gap-3 rounded-2xl bg-superficie p-4 text-[15px]">
-            <div>
-              <dt className="text-[12px] font-bold tracking-wide text-cinza uppercase">Intensidade</dt>
-              <dd>{EXPLICACAO_PSE[n].intensidade}</dd>
-            </div>
-            {EXPLICACAO_PSE[n].descricao.includes("reserva") && (
-              <div>
-                <dt className="text-[12px] font-bold tracking-wide text-cinza uppercase">Repetições na reserva</dt>
-                <dd>Quantas repetições ainda daria para fazer com boa técnica ao terminar a série.</dd>
-              </div>
-            )}
-          </dl>
           <button type="button" onClick={() => setAberto("escolher")} className="h-12 rounded-xl border border-borda font-semibold">Ver a escala completa / mudar</button>
         </Folha>
       )}
