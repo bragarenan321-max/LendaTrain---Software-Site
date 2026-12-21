@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AVISO_PSE_ACIMA, ESCALA_PSE, EXPLICACAO_PSE } from "@/lib/pse";
 
 /** Cor de cada faixa da escala (fácil → difícil). */
@@ -137,7 +138,9 @@ export function Folha({ titulo, onFechar, children }: { titulo: string; onFechar
       document.body.style.overflow = antes;
     };
   }, [onFechar]);
-  return (
+  // Portal no <body>: um ancestral com transform/filtro (ex.: animação do cartão) faria o "fixed"
+  // ficar preso dentro do cartão em vez de cobrir a tela.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label={titulo}>
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default" onClick={onFechar} />
       <div
@@ -149,6 +152,7 @@ export function Folha({ titulo, onFechar, children }: { titulo: string; onFechar
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
