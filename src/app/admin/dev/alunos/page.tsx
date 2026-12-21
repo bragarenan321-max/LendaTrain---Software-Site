@@ -19,6 +19,15 @@ type AlunoDev = {
   n_sessoes: number;
   ultima_sessao: string | null;
   em_andamento: boolean;
+  criado_em: string;
+  criado_por: string | null;
+  criado_por_papel: string | null;
+  ultima_alteracao: { quando: string; quem: string | null; campos: string[] | null } | null;
+};
+
+const PAPEIS: Record<string, string> = { tecnico: "Dev", admin: "Admin", professor: "Professor" };
+const CAMPOS: Record<string, string> = {
+  nome: "nome", email: "e-mail", status: "situação", observacoes: "observações", identificacao: "identificação", senha_definida_em: "senha",
 };
 
 export default async function DevAlunos() {
@@ -29,19 +38,21 @@ export default async function DevAlunos() {
     <>
       <Cabecalho
         titulo="Dev"
-        subtitulo="Todos os alunos, com a situação de cada um"
+        subtitulo="Todos os alunos: quem cadastrou, quando, e a situação de cada um"
         acoes={<Link href="/admin/alunos/novo" className="botao-primario">+ Novo aluno</Link>}
       />
       <AbasDev atual="/admin/dev/alunos" />
       <p className="mb-4 max-w-3xl text-[13px] text-cinza">
         <strong className="text-white">Ver como aluno</strong> abre a área do aluno exatamente como ele vê, sem precisar do e-mail ou da senha dele.
         Só olhe: se tocar em “Iniciar treino” lá, um treino entra no histórico do aluno.
+        Em <strong className="text-white">Cadastro</strong>, “autor não registrado” aparece só para alunos criados antes de 15/12, quando o registro começou.
       </p>
       <div className="overflow-x-auto rounded-xl border border-linha bg-superficie">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full min-w-[1080px] text-left text-sm">
           <thead className="border-b border-linha text-[13px] text-cinza">
             <tr>
               <th className="px-4 py-3 font-semibold">Aluno</th>
+              <th className="px-4 py-3 font-semibold">Cadastro</th>
               <th className="px-4 py-3 font-semibold">Situação</th>
               <th className="px-4 py-3 font-semibold">Ficha ativa</th>
               <th className="px-4 py-3 font-semibold">Treinos feitos</th>
@@ -55,6 +66,23 @@ export default async function DevAlunos() {
                 <td className="px-4 py-3">
                   <p className="font-semibold">{a.nome}</p>
                   <p className="text-[13px] break-all text-cinza">{a.email ?? "sem e-mail"}</p>
+                </td>
+                <td className="px-4 py-3 text-[13px]">
+                  <p>{formatarDataHora(a.criado_em)}</p>
+                  <p className="break-all text-cinza">
+                    {a.criado_por ? (
+                      <>por {a.criado_por}{a.criado_por_papel && PAPEIS[a.criado_por_papel] ? ` (${PAPEIS[a.criado_por_papel]})` : ""}</>
+                    ) : (
+                      "autor não registrado"
+                    )}
+                  </p>
+                  {a.ultima_alteracao && (
+                    <p className="mt-1 text-cinza">
+                      Alterado {formatarDataHora(a.ultima_alteracao.quando)} por <span className="break-all">{a.ultima_alteracao.quem ?? "—"}</span>
+                      {a.ultima_alteracao.campos?.length ? ` · ${a.ultima_alteracao.campos.map((c) => CAMPOS[c] ?? c).join(", ")}` : ""}
+                    </p>
+                  )}
+                  <Link href={`/admin/dev/historico?registro=${a.id}`} className="mt-1 inline-block font-semibold text-white hover:underline">Ver histórico</Link>
                 </td>
                 <td className="px-4 py-3 text-[13px]">
                   <p>{a.status === "ativo" ? "Ativo" : a.status === "suspenso" ? "Suspenso" : "Arquivado"}</p>

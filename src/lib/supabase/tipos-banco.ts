@@ -73,14 +73,14 @@ isOneToOne: true
                   ]
                 },"alunos": {
                   Row: {
-                    "atualizado_em": string,"codigo": string,"criado_em": string,"email": string | null,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"senha_definida_em": string | null,"status": Database["public"]['Enums']["aluno_status"],"token": string
+                    "atualizado_em": string,"codigo": string,"criado_em": string,"criado_por": string | null,"criado_por_email": string | null,"email": string | null,"id": string,"identificacao": string | null,"nome": string,"observacoes": string | null,"senha_definida_em": string | null,"status": Database["public"]['Enums']["aluno_status"],"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome": string,"observacoes"?: string | null,"senha_definida_em"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"criado_por"?: string | null,"criado_por_email"?: string | null,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome": string,"observacoes"?: string | null,"senha_definida_em"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
                   }
                   Update: {
-                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"senha_definida_em"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
+                    "atualizado_em"?: string,"codigo"?: string,"criado_em"?: string,"criado_por"?: string | null,"criado_por_email"?: string | null,"email"?: string | null,"id"?: string,"identificacao"?: string | null,"nome"?: string,"observacoes"?: string | null,"senha_definida_em"?: string | null,"status"?: Database["public"]['Enums']["aluno_status"],"token"?: string
                   }
                   Relationships: [
                     
