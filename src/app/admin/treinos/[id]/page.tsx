@@ -11,7 +11,7 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
     supabase
       .from("treinos")
       .select(
-        "id, nome, capa_path, dias_semana, fichas(id, nome, aluno_id, alunos(id, nome, token)), treino_grupos(id, tipo, intervalo_seg, descanso_seg), treino_exercicios(id, exercicio_id, ordem, repeticoes, instrucoes, observacoes, tipo, descanso_seg, carga_meta, pse_alvo, progressao, imagem_path, video_path, video_url, cardio, grupo_id, treino_substitutos(exercicio_id, prioridade, motivos, orientacao), series_planejadas(id, ordem, nome, identificacao, repeticoes, observacoes, tipo, descanso_seg, tempo_seg, carga_meta, pse_alvo, destaque, tecnica, tecnica_config))",
+        "id, nome, capa_path, dias_semana, fichas(id, nome, aluno_id, alunos(id, nome, token)), treino_grupos(id, tipo, intervalo_seg, descanso_seg), treino_exercicios(id, exercicio_id, ordem, repeticoes, instrucoes, observacoes, tipo, descanso_seg, imagem_path, video_path, video_url, cardio, grupo_id, treino_substitutos(exercicio_id, prioridade, motivos, orientacao), series_planejadas(id, ordem, nome, identificacao, repeticoes, observacoes, tipo, descanso_seg, tempo_seg, tecnica, tecnica_config))",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -30,9 +30,6 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
       instrucoes: te.instrucoes ?? "",
       observacoes: te.observacoes ?? "",
       descanso_seg: te.descanso_seg,
-      carga_meta: te.carga_meta ?? "",
-      pse_alvo: te.pse_alvo,
-      progressao: te.progressao ?? "",
       imagem_path: te.imagem_path,
       video_path: te.video_path,
       video_url: te.video_url,
@@ -52,9 +49,6 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
           tipo: s.tipo as TipoSerie,
           descanso_seg: s.descanso_seg,
           tempo_seg: s.tempo_seg,
-          carga_meta: s.carga_meta ?? "",
-          pse_alvo: s.pse_alvo,
-          destaque: s.destaque,
           tecnica: s.tecnica as Tecnica | null,
           tecnica_config: s.tecnica_config as ConfigTecnica | null,
         })),

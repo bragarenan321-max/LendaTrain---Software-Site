@@ -9,7 +9,6 @@ import {
   MOTIVOS,
   descansoDaSerie,
   duracaoProtocolo,
-  pseAlvo,
   relogio,
   rotuloMotivo,
   textoTempo,
@@ -769,7 +768,7 @@ function LinhaSerie({
             inputMode="decimal"
             autoComplete="off"
             enterKeyHint="next"
-            placeholder={serie.carga_meta || ex.carga_meta || "Ex.: 20"}
+            placeholder="Ex.: 20"
             value={v.carga}
             onChange={(e) => set({ carga: e.target.value.replace(/[^\d.,]/g, "") })}
             onBlur={acoes.onSair}
@@ -844,7 +843,7 @@ function LinhaSerie({
         </ol>
       )}
 
-      <CampoPse valor={v.pse} alvo={pseAlvo(serie, ex)} onMudar={(p) => set({ pse: p })} />
+      <CampoPse valor={v.pse} onMudar={(p) => set({ pse: p })} />
 
       <div className="flex flex-wrap items-center gap-2">
         {iso && serie.tempo_seg && (

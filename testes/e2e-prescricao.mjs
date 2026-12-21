@@ -65,22 +65,19 @@ try {
     return it;
   };
 
-  // 1) Supino: aquecimentos, descanso padrão + descanso próprio, metas, PSE, dropset, destaque, mídia, substituições
+  // 1) Supino: aquecimentos, descanso padrão + descanso próprio, dropset, mídia, substituições
   const sup = await novo("supino");
   await sup.getByLabel("Faixa de repetições").fill("10 a 12");
-  await sup.getByLabel("Meta de carga", { exact: true }).fill("30 kg");
   await sup.getByLabel("Descanso padrão (s)").fill("90");
-  await sup.getByLabel("PSE prescrita", { exact: true }).selectOption("7");
   await sup.getByLabel("Orientação de execução").fill("Controlar a descida e não tirar os ombros do apoio");
-  await sup.getByLabel("Recomendação de progressão").fill("Fez 12 em todas? Suba 2 kg");
+  ok((await sup.getByLabel(/Meta de carga|PSE prescrita|Recomendação de progressão/).count()) === 0, "painel não tem mais meta de carga, PSE prescrita nem progressão");
   await sup.getByRole("button", { name: "+ Série de aquecimento no início" }).click();
   await sup.getByLabel("Tipo da série").nth(1).selectOption("aquecimento");
   await sup.getByRole("button", { name: "+ Adicionar série" }).click();
   await sup.getByLabel("Descanso após a série em segundos").nth(3).fill("120");
   await sup.getByRole("button", { name: "Mais opções da série" }).nth(4).click();
-  await sup.getByLabel("Orientação da série").fill("Pegada fechada na última");
-  await sup.getByLabel(/Destacar esta orientação/).check();
-  await sup.getByLabel("Meta de carga da série").fill("32 kg");
+  await sup.getByLabel("Observação da série").fill("Pegada fechada na última");
+  ok((await sup.getByLabel(/Meta de carga|PSE prescrita|Destacar/).count()) === 0, "série não tem mais meta de carga, PSE prescrita nem destaque");
   await sup.getByRole("group", { name: "Técnica especial" }).getByRole("button", { name: "Dropset" }).click();
   await sup.getByLabel("Descanso entre as etapas do dropset").fill("0");
   ok((await sup.getByLabel("Tipo da série").evaluateAll((e) => e.map((x) => x.value))).join(",") === "aquecimento,aquecimento,valida,valida,valida", "supino com 2 aquecimentos + 3 válidas");
@@ -145,8 +142,8 @@ try {
 
   const te = (chave) => `(select id from treino_exercicios where treino_id='${treinoId}' and exercicio_id='${lib[chave]}')`;
   ok(sql(`select string_agg(tipo || ':' || coalesce(descanso_seg::text,'-'), ',' order by ordem) from series_planejadas where treino_exercicio_id=${te("supino")}`) === "aquecimento:-,aquecimento:-,valida:-,valida:120,valida:-", "descanso próprio da série 4 + padrão do exercício gravados (cenário 1)");
-  ok(sql(`select descanso_seg || '|' || carga_meta || '|' || pse_alvo || '|' || (imagem_path like 'exercicios/%') from treino_exercicios where id=${te("supino")}`) === "90|30 kg|7|true", "descanso padrão, meta de carga, PSE e mídia da ficha gravados");
-  ok(sql(`select tecnica || '|' || jsonb_array_length(tecnica_config->'etapas') || '|' || destaque from series_planejadas where treino_exercicio_id=${te("supino")} and ordem=5`) === "dropset|2|true", "dropset com 2 reduções e orientação em destaque gravados");
+  ok(sql(`select descanso_seg || '|' || (imagem_path like 'exercicios/%') from treino_exercicios where id=${te("supino")}`) === "90|true", "descanso padrão e mídia da ficha gravados");
+  ok(sql(`select tecnica || '|' || jsonb_array_length(tecnica_config->'etapas') || '|' || observacoes from series_planejadas where treino_exercicio_id=${te("supino")} and ordem=5`) === "dropset|2|Pegada fechada na última", "dropset com 2 reduções e observação da série gravados");
   ok(sql(`select string_agg(array_to_string(motivos, '+'), ' / ' order by prioridade) from treino_substitutos where treino_exercicio_id=${te("supino")}`) === "ocupado+quebrado / indisponivel", "substituições com prioridade e motivos gravadas");
   ok(sql(`select count(distinct grupo_id) || '|' || count(*) from treino_exercicios where treino_id='${treinoId}' and grupo_id is not null`) === "1|2", "bi-set gravado como 1 grupo com 2 exercícios");
   ok(sql(`select intervalo_seg || '|' || descanso_seg from treino_grupos where treino_id='${treinoId}'`) === "15|60", "intervalo e descanso do bi-set gravados");
@@ -185,10 +182,9 @@ try {
   console.log("\n[3] Cenário 8 e 10: mídia da ficha e orientações");
   const img = await a.locator("article").first().locator("img").first().getAttribute("src");
   ok(img.includes(sql(`select imagem_path from treino_exercicios where id=${te("supino")}`)), "imagem adicionada na ficha aparece para o aluno");
-  ok(await a.getByText("Meta de carga: 30 kg").first().isVisible() && await a.getByText("PSE prescrita: 7").first().isVisible(), "metas do exercício aparecem");
+  ok((await a.getByText(/Meta de carga|PSE prescrita|Progressão/).count()) === 0, "aluno não vê meta de carga, PSE prescrita nem progressão");
   ok(await a.getByText("Controlar a descida e não tirar os ombros do apoio").isVisible(), "orientação de execução aparece");
-  ok(await f.nth(4).getByText("Pegada fechada na última").isVisible() && (await f.nth(4).getByText("Importante:").count()) === 1, "orientação da série 5 em destaque, só nela");
-  ok(await f.nth(4).getByText("Carga 32 kg · PSE 7").isVisible(), "meta de carga da série sobrepõe a do exercício");
+  ok(await f.nth(4).getByText("Pegada fechada na última").isVisible() && (await a.getByText("Importante:").count()) === 0, "observação da série 5 aparece como texto simples");
 
   console.log("\n[4] Cenário 1: descanso por série e cronômetro");
   ok(await f.nth(2).getByRole("button", { name: /Descanso 1:30/ }).isVisible(), "série 3 usa o descanso padrão (1:30)");
@@ -208,7 +204,7 @@ try {
   await timer.waitFor({ state: "detached" });
   ok(true, "encerrar fecha o cronômetro");
 
-  console.log("\n[5] Cenários 9 e 11: PSE acima do prescrito e explicação");
+  console.log("\n[5] Cenário 11: explicação da PSE (sem aviso de prescrita)");
   const pse = async (fs, v) => {
     await fs.getByRole("button", { name: /^PSE: / }).click();
     const folha = a.getByRole("dialog", { name: "Escala de PSE" });
@@ -223,12 +219,10 @@ try {
   await preencher(f.nth(1), "25", "10");
   await preencher(f.nth(2), "30", "10");
   await pse(f.nth(2), 9);
-  ok(await f.nth(2).getByText(/Seu esforço percebido está acima do planejado pelo profissional/).isVisible(), "PSE 9 com prescrita 7 mostra o aviso na hora");
-  ok(await f.nth(2).getByText("(prescrita 7, registrada 9)").isVisible(), "aviso informa prescrita e registrada");
+  ok((await a.getByText(/acima do planejado|prescrita/i).count()) === 0, "PSE 9 não mostra aviso nem PSE prescrita");
   await preencher(f.nth(3), "30", "10");
   await pse(f.nth(3), 7);
-  ok((await f.nth(3).getByRole("alert").count()) === 0, "PSE igual à prescrita não mostra aviso");
-  ok((await f.nth(2).getByLabel("Carga (kg)", { exact: true }).inputValue()) === "30", "carga não é alterada pelo aviso");
+  ok((await a.locator("article").getByRole("alert").count()) === 0, "nenhum aviso de PSE na ficha");
   await f.nth(2).getByRole("button", { name: "O que significa PSE 9" }).click();
   const exp = a.getByRole("dialog", { name: "PSE 9" });
   ok(await exp.getByText("1 repetição na reserva").isVisible() && await exp.getByText("Descrição do Esforço Percebido").isVisible() && (await exp.getByText(/difícil/i).count()) === 0, "pop-up mostra só a descrição da tabela para a PSE 9");
@@ -237,7 +231,7 @@ try {
   const escala = a.getByRole("dialog", { name: "Escala de PSE" });
   ok(await escala.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top === 0 && Math.abs(r.height - innerHeight) < 2; }), "a escala de PSE abre cobrindo a tela do celular (não fica presa dentro do cartão)");
   const tabela = { 10: "Esforço máximo", 9: "1 repetição na reserva", 8: "2 repetições na reserva", 7: "3 repetições na reserva", 6: "4 a 6 repetições na reserva", 5: "4 a 6 repetições na reserva", 4: "Esforço Leve", 3: "Esforço Leve", 2: "Pouco ou Nenhum Esforço", 1: "Pouco ou Nenhum Esforço" };
-  for (const [v, d] of Object.entries(tabela)) ok((await escala.getByRole("button", { name: new RegExp(`^${v} ${d}( PRESCRITA)?$`) }).count()) === 1, `escala descreve ${v} exatamente como "${d}" (tabela do profissional)`);
+  for (const [v, d] of Object.entries(tabela)) ok((await escala.getByRole("button", { name: new RegExp(`^${v} ${d}$`) }).count()) === 1, `escala descreve ${v} exatamente como "${d}" (tabela do profissional)`);
   await escala.getByRole("button", { name: "Fechar" }).click();
   await a.screenshot({ path: `${FOTOS}/p03-aluno-pse.png` });
 
@@ -346,7 +340,7 @@ try {
   await p.goto(`${BASE}/admin/sessoes/${sessaoId}`);
   ok(await p.getByText(`Substituiu Supino reto ${sx} (ocupado)`).isVisible(), "histórico identifica a substituição e o original");
   ok(await p.getByLabel("Volume do treino").getByText("7 de 11").isVisible(), "detalhe da sessão: 7 de 11 séries válidas");
-  ok(await p.getByText("prescrita 7 · acima").isVisible(), "profissional vê a PSE acima do prescrito");
+  ok((await p.getByText(/prescrita/).count()) === 0, "histórico do profissional não mostra PSE prescrita");
   await p.screenshot({ path: `${FOTOS}/p05-admin-sessao.png`, fullPage: true });
   await p.goto(`${BASE}/admin/sessoes?aluno=${alunoId}`);
   ok(await p.getByRole("cell", { name: "7 de 11" }).isVisible(), "lista do histórico mostra séries válidas");
@@ -355,11 +349,11 @@ try {
 
   // Alterar a prescrição não muda o histórico
   await p.goto(`${BASE}/admin/treinos/${treinoId}`);
-  await itens.nth(0).getByLabel("Meta de carga", { exact: true }).fill("35 kg");
+  await itens.nth(0).getByLabel("Orientação de execução").fill("Texto novo");
   await itens.nth(0).getByLabel("Tipo da série").nth(2).selectOption("aquecimento");
   await p.getByRole("button", { name: "Salvar alterações" }).click();
   await p.getByText("Treino salvo.", { exact: false }).waitFor();
-  ok(sql(`select carga_meta from sessao_exercicios where sessao_id='${sessaoId}' and origem_id=${te("supino")}`) === "30 kg", "mudar a meta na ficha não altera o treino já feito");
+  ok(sql(`select instrucoes from sessao_exercicios where sessao_id='${sessaoId}' and origem_id=${te("supino")}`) === "Controlar a descida e não tirar os ombros do apoio", "mudar a orientação na ficha não altera o treino já feito");
   ok(sql(`select validas_feitas from sessoes_volume where sessao_id='${sessaoId}'`) === "7", "mudar o tipo da série na ficha não altera a contagem antiga");
 
   // Bi-set se desfaz sozinho se os exercícios forem separados

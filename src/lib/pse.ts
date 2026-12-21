@@ -23,5 +23,3 @@ export function textoPse(valor: number | null | undefined): string {
   return r ? `${valor} — ${r}` : String(valor);
 }
 
-export const AVISO_PSE_ACIMA =
-  "Seu esforço percebido está acima do planejado pelo profissional. Considere reduzir a carga para manter a intensidade dentro da orientação prescrita.";

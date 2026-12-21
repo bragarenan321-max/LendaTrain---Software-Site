@@ -28,7 +28,6 @@ import {
   type SubstitutoPrescrito,
   type TipoExercicio,
 } from "@/lib/prescricao";
-import { ESCALA_PSE } from "@/lib/pse";
 import { enviarImagem } from "@/lib/upload";
 import { salvarExercicio, salvarTreino, type PayloadTreino } from "../../actions";
 
@@ -69,9 +68,6 @@ export const novaSerie = (anterior?: Partial<SeriePrescrita>, n: number | string
   tipo: anterior?.tipo ?? "valida",
   descanso_seg: anterior?.descanso_seg ?? null,
   tempo_seg: anterior?.tempo_seg ?? null,
-  carga_meta: "",
-  pse_alvo: anterior?.pse_alvo ?? null,
-  destaque: false,
   tecnica: null,
   tecnica_config: null,
 });
@@ -159,9 +155,6 @@ export function EditorTreino({ inicial, biblioteca: bibliotecaInicial, fichaId }
           instrucoes: "",
           observacoes: "",
           descanso_seg: null,
-          carga_meta: "",
-          pse_alvo: null,
-          progressao: "",
           imagem_path: null,
           video_path: null,
           video_url: null,
@@ -420,14 +413,10 @@ function CartaoItem({
           <SeletorExercicio valor={item.exercicio_id} biblioteca={biblioteca} onEscolher={(id) => onMudar({ exercicio_id: id })}
             onCriado={(novo) => { onCriado(novo); onMudar({ exercicio_id: novo.id }); }} />
           {item.tipo !== "cardio" && (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="rotulo">
                 {item.tipo === "isometrico" ? "Meta (texto livre)" : "Faixa de repetições"}
                 <input value={item.repeticoes} onChange={(e) => onMudar({ repeticoes: e.target.value })} placeholder={item.tipo === "isometrico" ? "Ex.: 3 × 30 s" : "Ex.: 10 a 12"} className="campo-admin" />
-              </label>
-              <label className="rotulo">
-                <span>Meta de carga</span>
-                <input value={item.carga_meta} onChange={(e) => onMudar({ carga_meta: e.target.value })} placeholder="Ex.: 30 kg" className="campo-admin" />
               </label>
               <label className="rotulo">
                 Descanso padrão (s)
@@ -435,23 +424,14 @@ function CartaoItem({
               </label>
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className="rotulo">
               Orientação de execução
               <input value={item.instrucoes} onChange={(e) => onMudar({ instrucoes: e.target.value })} placeholder="Ex.: controle a descida, ombros apoiados no banco" className="campo-admin" />
             </label>
-            {item.tipo !== "cardio" && (
-              <SeletorPse rotulo="PSE prescrita" valor={item.pse_alvo} onMudar={(v) => onMudar({ pse_alvo: v })} />
-            )}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
             <label className="rotulo">
               Observações do profissional
               <input value={item.observacoes} onChange={(e) => onMudar({ observacoes: e.target.value })} placeholder="Ex.: atenção ao joelho esquerdo" className="campo-admin" />
-            </label>
-            <label className="rotulo">
-              <span>Recomendação de progressão</span>
-              <input value={item.progressao} onChange={(e) => onMudar({ progressao: e.target.value })} placeholder="Ex.: fez 12 reps em todas? suba 2 kg" className="campo-admin" />
             </label>
           </div>
         </div>
@@ -485,19 +465,6 @@ function CartaoItem({
   );
 }
 
-function SeletorPse({ rotulo, valor, onMudar, compacto = false }: { rotulo: string; valor: number | null; onMudar: (v: number | null) => void; compacto?: boolean }) {
-  return (
-    <label className="rotulo">
-      {rotulo}
-      <select aria-label={rotulo} value={valor ?? ""} onChange={(e) => onMudar(e.target.value === "" ? null : Number(e.target.value))} className={`campo-admin ${compacto ? "h-9" : ""}`}>
-        <option value="">—</option>
-        {ESCALA_PSE.map((p) => (
-          <option key={p.valor} value={p.valor}>{p.rotulo ? `${p.valor} — ${p.rotulo}` : p.valor}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: SeriePrescrita[]) => void }) {
   const [aberta, setAberta] = useState<string | null>(null);
@@ -513,7 +480,7 @@ function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: Ser
       <ul className="flex flex-col gap-2">
         {item.series.map((s, j) => {
           const expandida = aberta === s.id;
-          const extras = [s.carga_meta && `meta ${s.carga_meta}`, s.pse_alvo !== null && `PSE ${s.pse_alvo}`, s.tecnica === "dropset" && "dropset", s.tecnica === "myoreps" && "myo-reps", s.observacoes && "orientação"].filter(Boolean);
+          const extras = [s.tecnica === "dropset" && "dropset", s.tecnica === "myoreps" && "myo-reps", s.observacoes && "observação"].filter(Boolean);
           return (
             <li key={s.id} className={`rounded-lg border ${s.tipo === "valida" ? "border-linha" : "border-dashed border-borda"} bg-preto/40 p-2`} aria-label={`Série ${j + 1}`}>
               <div className="grid grid-cols-[auto_56px_1fr_auto] items-end gap-2 sm:grid-cols-[auto_56px_150px_1fr_110px_110px_auto_auto]">
@@ -553,27 +520,16 @@ function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: Ser
                 </label>
                 <button type="button" aria-expanded={expandida} aria-label="Mais opções da série" className={`botao-secundario h-9 px-2 text-sm max-sm:col-span-3 ${extras.length ? "border-vermelho-texto" : ""}`}
                   onClick={() => setAberta(expandida ? null : s.id)}>
-                  {expandida ? "Fechar" : `Metas e técnica${extras.length ? ` (${extras.length})` : ""}`}
+                  {expandida ? "Fechar" : `Técnica e observação${extras.length ? ` (${extras.length})` : ""}`}
                 </button>
                 <button type="button" aria-label="Excluir série" className="botao-perigo h-9 w-9 px-0" onClick={() => onMudar(item.series.filter((_, k) => k !== j))}>×</button>
               </div>
               {!expandida && extras.length > 0 && <p className="mt-1.5 pl-1 text-[12px] text-cinza">{extras.join(" · ")}</p>}
               {expandida && (
                 <div className="mt-3 flex flex-col gap-3 border-t border-linha pt-3">
-                  <div className="grid gap-3 sm:grid-cols-[160px_200px_1fr]">
-                    <label className="rotulo">
-                      Meta de carga
-                      <input aria-label="Meta de carga da série" value={s.carga_meta} onChange={(e) => setSerie(j, { carga_meta: e.target.value })} placeholder={item.carga_meta || "Ex.: 30 kg"} className="campo-admin h-9" />
-                    </label>
-                    <SeletorPse rotulo="PSE prescrita (série)" valor={s.pse_alvo} onMudar={(v) => setSerie(j, { pse_alvo: v })} compacto />
-                    <label className="rotulo">
-                      Orientação da série
-                      <input aria-label="Orientação da série" value={s.observacoes} onChange={(e) => setSerie(j, { observacoes: e.target.value })} placeholder="Ex.: falha técnica, sem roubar" className="campo-admin h-9" />
-                    </label>
-                  </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={s.destaque} onChange={(e) => setSerie(j, { destaque: e.target.checked })} className="h-4 w-4 accent-[#b4020e]" />
-                    <span>Destacar esta orientação para o aluno (importante)</span>
+                  <label className="rotulo">
+                    Observação da série
+                    <input aria-label="Observação da série" value={s.observacoes} onChange={(e) => setSerie(j, { observacoes: e.target.value })} placeholder="Opcional" className="campo-admin h-9" />
                   </label>
                   {!iso && (
                     <EditorTecnica serie={s} onMudar={(p) => setSerie(j, p)} />

@@ -144,7 +144,7 @@ try {
   await nomes.nth(2).fill("Back-off");
   await ex.getByLabel("Repetições planejadas").nth(1).fill("6–8");
   await ex.getByRole("button", { name: "Mais opções da série" }).nth(1).click();
-  await ex.getByLabel("Orientação da série").fill("Até 1 repetição da falha");
+  await ex.getByLabel("Observação da série").fill("Até 1 repetição da falha");
   await ex.getByRole("button", { name: "+ Adicionar série" }).click();
   await ex.getByLabel("Nome da série").nth(3).fill("Drop set");
   await ex.getByLabel("Número ou identificação da série").nth(3).fill("4A");
