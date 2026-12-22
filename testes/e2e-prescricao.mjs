@@ -225,13 +225,17 @@ try {
   ok((await a.locator("article").getByRole("alert").count()) === 0, "nenhum aviso de PSE na ficha");
   await f.nth(2).getByRole("button", { name: "O que significa PSE 9" }).click();
   const exp = a.getByRole("dialog", { name: "PSE 9" });
-  ok(await exp.getByText("1 repetição na reserva").isVisible() && await exp.getByText("Descrição do Esforço Percebido").isVisible() && (await exp.getByText(/difícil/i).count()) === 0, "pop-up mostra só a descrição da tabela para a PSE 9");
+  ok(await exp.getByText("1 repetição na reserva").isVisible() && (await exp.getByText(/difícil/i).count()) === 0, "pop-up mostra só a descrição para a PSE 9 (nível sem nome na escala)");
   await exp.getByRole("button", { name: "Fechar" }).click();
   await f.nth(4).getByRole("button", { name: /^PSE: / }).click();
   const escala = a.getByRole("dialog", { name: "Escala de PSE" });
   ok(await escala.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top === 0 && Math.abs(r.height - innerHeight) < 2; }), "a escala de PSE abre cobrindo a tela do celular (não fica presa dentro do cartão)");
-  const tabela = { 10: "Esforço máximo", 9: "1 repetição na reserva", 8: "2 repetições na reserva", 7: "3 repetições na reserva", 6: "4 a 6 repetições na reserva", 5: "4 a 6 repetições na reserva", 4: "Esforço Leve", 3: "Esforço Leve", 2: "Pouco ou Nenhum Esforço", 1: "Pouco ou Nenhum Esforço" };
-  for (const [v, d] of Object.entries(tabela)) ok((await escala.getByRole("button", { name: new RegExp(`^${v} ${d}$`) }).count()) === 1, `escala descreve ${v} exatamente como "${d}" (tabela do profissional)`);
+  const tabela = { 10: "Extremamente difícil|Não faria mais nenhuma repetição", 9: "|1 repetição na reserva", 8: "Difícil|2 repetições na reserva", 7: "|3 repetições na reserva", 6: "Relativamente difícil|6 a 4 repetições na reserva", 5: "|6 a 4 repetições na reserva", 4: "Relativamente fácil|Esforço leve", 3: "|Esforço leve", 2: "Fácil|Pouco ou nenhum esforço", 1: "Extremamente fácil|Pouco ou nenhum esforço" };
+  for (const [v, d] of Object.entries(tabela)) {
+    const [nome, descricao] = d.split("|");
+    const linhas = (await escala.getByRole("button", { name: new RegExp(`^${v} `) }).innerText()).split("\n").map((x) => x.trim()).filter(Boolean);
+    ok(linhas.join("|") === [v, nome, descricao].filter(Boolean).join("|"), `escala: ${v} = ${nome || "(sem nome)"}, com "${descricao}" abaixo`);
+  }
   await escala.getByRole("button", { name: "Fechar" }).click();
   await a.screenshot({ path: `${FOTOS}/p03-aluno-pse.png` });
 
@@ -250,7 +254,7 @@ try {
   console.log("\n[7] Cenários 12 e 13: substituição");
   await a.getByRole("button", { name: "Máquina ocupada ou indisponível? Trocar" }).first().click();
   const troca = a.getByRole("dialog", { name: "Trocar exercício" });
-  await troca.getByRole("button", { name: "Não tenho acesso ao equipamento" }).click();
+  await troca.getByRole("button", { name: "A academia não tem o equipamento" }).click();
   ok((await troca.getByText(`Crucifixo máquina ${sx}`).count()) >= 1 && (await troca.getByText(`Supino com halteres ${sx}`).count()) === 0, "sem acesso: aparece só o crucifixo");
   await troca.getByRole("button", { name: "O equipamento está ocupado" }).click();
   ok((await troca.getByText(`Supino com halteres ${sx}`).count()) >= 1 && (await troca.getByText(`Crucifixo máquina ${sx}`).count()) === 0, "ocupado: aparece só o supino com halteres");

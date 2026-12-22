@@ -23,7 +23,7 @@ export const rotuloTipoSerie = (t: string | null | undefined) => TIPOS_SERIE.fin
 export const MOTIVOS: { valor: Motivo; rotulo: string; pergunta: string }[] = [
   { valor: "ocupado", rotulo: "Ocupado", pergunta: "O equipamento está ocupado" },
   { valor: "quebrado", rotulo: "Quebrado", pergunta: "O equipamento está quebrado" },
-  { valor: "indisponivel", rotulo: "Indisponível", pergunta: "Não tenho acesso ao equipamento" },
+  { valor: "indisponivel", rotulo: "Indisponível", pergunta: "A academia não tem o equipamento" },
 ];
 export const rotuloMotivo = (m: string | null | undefined) => MOTIVOS.find((x) => x.valor === m)?.rotulo ?? "";
 
@@ -63,6 +63,9 @@ export type SeriePrescrita = {
   tipo: TipoSerie;
   descanso_seg: number | null;
   tempo_seg: number | null;
+  /** Orientação do profissional (só em série válida; vazia = o aluno não vê nada). */
+  carga_orientada: number | null;
+  reps_orientadas: number | null;
   tecnica: Tecnica | null;
   tecnica_config: ConfigTecnica | null;
 };
@@ -166,6 +169,11 @@ export function validarTreino(itens: ItemPrescrito[], grupos: GrupoPrescrito[]):
     if (!it.series.length) return `${nome}: adicione pelo menos uma série.`;
     for (const s of it.series) {
       if (it.tipo === "isometrico" && !(Number(s.tempo_seg) >= 1)) return `${nome}: informe o tempo (segundos) de todas as séries isométricas.`;
+      if (s.tipo === "valida") {
+        if (num(s.carga_orientada) && (Number(s.carga_orientada) < 0 || Number(s.carga_orientada) > 2000)) return `${nome}: a carga orientada deve ficar entre 0 e 2000 kg.`;
+        if (num(s.reps_orientadas) && !(Number.isInteger(Number(s.reps_orientadas)) && Number(s.reps_orientadas) >= 1 && Number(s.reps_orientadas) <= 1000))
+          return `${nome}: as repetições orientadas devem ser um número inteiro entre 1 e 1000.`;
+      }
       if (s.tecnica && it.tipo !== "forca") return `${nome}: dropset e myo-reps só se aplicam a exercícios por repetições.`;
       if (s.tecnica === "dropset") {
         const d = s.tecnica_config as ConfigDropset;

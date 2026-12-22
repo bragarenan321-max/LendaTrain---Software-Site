@@ -6,6 +6,7 @@ import { formatarDataHora } from "@/lib/datas";
 import { FormAluno } from "../FormAluno";
 import { AcessoAluno, StatusAluno } from "./ControlesAluno";
 import { NovaFicha } from "./NovaFicha";
+import { TrocasEquipamento } from "./TrocasEquipamento";
 
 /** Instante de N dias atrás (fora do componente: o lint exige render puro). */
 function diasAtras(dias: number) {
@@ -15,7 +16,7 @@ function diasAtras(dias: number) {
 export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/[id]">) {
   const { id } = await params;
   const supabase = await exigirAdmin();
-  const [{ data: aluno }, { data: fichas }, { data: sessoes }] = await Promise.all([
+  const [{ data: aluno }, { data: fichas }, { data: sessoes }, { data: trocas }] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("fichas")
@@ -29,6 +30,13 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
       .eq("aluno_id", id)
       .order("iniciada_em", { ascending: false })
       .limit(50),
+    supabase
+      .from("trocas_padrao")
+      .select("id, treino_id, treino_nome, treino_exercicio_id, de_exercicio_id, de_nome, para_nome, anterior, criado_em, visto_em")
+      .eq("aluno_id", id)
+      .is("desfeita_em", null)
+      .order("criado_em", { ascending: false })
+      .limit(30),
   ]);
   if (!aluno) notFound();
   // Volume efetivo (só séries válidas) por sessão e nos últimos 7 / 30 dias
@@ -49,6 +57,20 @@ export default async function DetalheAluno({ params }: PageProps<"/admin/alunos/
         titulo={aluno.nome}
         trilha={[{ href: "/admin/alunos", rotulo: "Alunos" }]}
         subtitulo={[aluno.identificacao, aluno.email].filter(Boolean).join(" · ") || undefined}
+      />
+      <TrocasEquipamento
+        alunoId={aluno.id}
+        trocas={(trocas ?? []).map((t) => ({
+          id: t.id,
+          treinoId: t.treino_id,
+          treino: t.treino_nome,
+          de: t.de_nome,
+          para: t.para_nome,
+          quando: formatarDataHora(t.criado_em),
+          vista: !!t.visto_em,
+          podeDesfazer: !!t.treino_exercicio_id && !!t.de_exercicio_id,
+          tinhaCarga: Object.keys((t.anterior as { cargas?: object } | null)?.cargas ?? {}).length > 0,
+        }))}
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">

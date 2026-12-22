@@ -17,6 +17,9 @@ function mensagem(erro: { message?: string } | null): string {
   if (m.includes("treino_exercicios_exercicio_id_fkey") || m.includes("violates foreign key"))
     return "Este exercício está sendo usado em algum treino. Arquive em vez de excluir.";
   if (m.includes("alunos_email_unico")) return "Já existe outro aluno com este e-mail. Cada aluno precisa de um e-mail próprio para entrar.";
+  if (m.includes("grupos_exercicios_nome")) return "Já existe um grupo com este nome.";
+  if (m.includes("grupo_pequeno")) return "Escolha pelo menos 2 exercícios para o grupo.";
+  if (m.includes("troca_indisponivel")) return "O exercício já foi alterado na ficha depois da troca. Ajuste pelo editor do treino.";
   if (m.includes("acesso_negado")) return "Acesso negado.";
   const regra = MENSAGENS_REGRAS.find(([k]) => m.includes(k));
   if (regra) return regra[1];
@@ -249,6 +252,43 @@ export async function excluirExercicio(id: string): Promise<Resultado> {
     if (!count) await supabase.storage.from("midia").remove([path]);
   }
   revalidatePath("/admin/exercicios");
+  return { ok: true };
+}
+
+// ---------------- Grupos de substituição ----------------
+export async function salvarGrupo(id: string | null, nome: string, exercicios: string[]): Promise<Resultado> {
+  if (!nome.trim()) return { ok: false, erro: "Informe o nome do grupo." };
+  if (nome.trim().length > 80) return { ok: false, erro: "O nome do grupo pode ter até 80 letras." };
+  if (new Set(exercicios).size < 2) return { ok: false, erro: "Escolha pelo menos 2 exercícios para o grupo." };
+  const supabase = await clienteDeAcao();
+  const { data, error } = await supabase.rpc("salvar_grupo_exercicios", { p_id: id as string, p_nome: nome, p_exercicios: exercicios });
+  if (error) return { ok: false, erro: mensagem(error) };
+  revalidatePath("/admin/exercicios/grupos");
+  return { ok: true, id: data as string };
+}
+
+export async function excluirGrupo(id: string): Promise<Resultado> {
+  const supabase = await clienteDeAcao();
+  const { error } = await supabase.from("grupos_exercicios").delete().eq("id", id);
+  if (error) return { ok: false, erro: mensagem(error) };
+  revalidatePath("/admin/exercicios/grupos");
+  return { ok: true };
+}
+
+// ---------------- Trocas por falta de equipamento ----------------
+export async function marcarTrocaVista(id: string, alunoId: string): Promise<Resultado> {
+  const supabase = await clienteDeAcao();
+  const { error } = await supabase.from("trocas_padrao").update({ visto_em: new Date().toISOString() }).eq("id", id);
+  if (error) return { ok: false, erro: mensagem(error) };
+  revalidatePath(`/admin/alunos/${alunoId}`);
+  return { ok: true };
+}
+
+export async function desfazerTroca(id: string, alunoId: string): Promise<Resultado> {
+  const supabase = await clienteDeAcao();
+  const { error } = await supabase.rpc("desfazer_troca_padrao", { p_id: id });
+  if (error) return { ok: false, erro: mensagem(error) };
+  revalidatePath(`/admin/alunos/${alunoId}`);
   return { ok: true };
 }
 

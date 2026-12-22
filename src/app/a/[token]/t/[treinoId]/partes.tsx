@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
 import { duracaoProtocolo, relogio, resumoTecnica, rotuloModalidade, rotuloTipoSerie, textoTempo, type ConfigDropset, type ConfigMyo } from "@/lib/prescricao";
+import { textoOrientacao } from "@/lib/relatorio";
 import type { ExercicioSessao, SerieSessao } from "@/lib/tipos";
 import { FaixaReps } from "./Repeticoes";
 
@@ -56,10 +57,22 @@ export function MetasSerie({ serie, ex }: { serie: SerieSessao; ex: ExercicioSes
   );
 }
 
-/** Observação da série, em texto discreto. */
-export function OrientacaoSerie({ serie }: { serie: SerieSessao }) {
-  if (!serie.observacoes_planejadas) return null;
-  return <p className="-mt-1 text-[13px] text-cinza">{serie.observacoes_planejadas}</p>;
+/** Orientação do profissional para a série (carga e repetições a bater) e a observação dele.
+ *  Cada parte só aparece se o profissional preencheu. */
+export function OrientacaoSerie({ serie, trocado = false }: { serie: SerieSessao; trocado?: boolean }) {
+  const alvo = textoOrientacao(serie, trocado);
+  if (!alvo && !serie.observacoes_planejadas) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      {alvo && (
+        <p className="flex flex-wrap items-baseline gap-x-2 rounded-xl border border-verde/60 bg-verde/10 px-3 py-2 text-[13px]">
+          <span className="text-[#c8c8c8]">Orientação do profissional:</span>
+          <strong className="text-[17px]">{alvo}</strong>
+        </p>
+      )}
+      {serie.observacoes_planejadas && <p className="text-[13px] text-cinza">{serie.observacoes_planejadas}</p>}
+    </div>
+  );
 }
 
 /** Explicação da técnica especial (dropset / myo-reps). */
@@ -83,7 +96,7 @@ export function OrientacoesExercicio({ ex, compacto = false }: { ex: ExercicioSe
   const textos = [
     ex.instrucoes && ["Orientação", ex.instrucoes],
     ex.descricao && [ex.instrucoes ? "Como fazer" : "Orientação", ex.descricao],
-    ex.observacoes_profissional && ["Observação do treinador", ex.observacoes_profissional],
+    ex.observacoes_profissional && ["Observação do profissional", ex.observacoes_profissional],
   ].filter(Boolean) as [string, string][];
   if (!metas.length && !textos.length) return null;
   return (

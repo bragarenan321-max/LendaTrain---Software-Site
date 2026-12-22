@@ -1,5 +1,6 @@
 import { Cabecalho } from "@/components/Cabecalho";
 import { exigirAdmin } from "@/lib/admin";
+import { AbasExercicios } from "./AbasExercicios";
 import { Biblioteca } from "./Biblioteca";
 
 export default async function PaginaExercicios() {
@@ -17,6 +18,7 @@ export default async function PaginaExercicios() {
         titulo="Biblioteca de exercícios"
         subtitulo="Cadastre cada exercício uma vez, com imagem e vídeo, e use em todas as fichas."
       />
+      <AbasExercicios atual="/admin/exercicios" />
       <Biblioteca exercicios={data ?? []} usos={contagem} />
     </>
   );
