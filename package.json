@@ -12,7 +12,7 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "teste:e2e": "node testes/e2e.mjs"
+    "teste:e2e": "node testes/e2e.mjs && node testes/e2e-prescricao.mjs && node testes/e2e-grupos.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

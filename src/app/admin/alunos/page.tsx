@@ -19,7 +19,11 @@ export default async function Alunos({ searchParams }: PageProps<"/admin/alunos"
     const t = termo.replace(/[,%()]/g, " ");
     consulta = consulta.or(`nome.ilike.%${t}%,email.ilike.%${t}%,identificacao.ilike.%${t}%`);
   }
-  const { data: alunos } = await consulta;
+  const [{ data: alunos }, { data: trocas }] = await Promise.all([
+    consulta,
+    supabase.from("trocas_padrao").select("aluno_id").is("visto_em", null).is("desfeita_em", null),
+  ]);
+  const comTroca = new Set((trocas ?? []).map((t) => t.aluno_id));
 
   return (
     <>
@@ -51,7 +55,10 @@ export default async function Alunos({ searchParams }: PageProps<"/admin/alunos"
                   <span className="block font-semibold">{a.nome}</span>
                   <span className="text-sm text-cinza">{[a.identificacao, a.email].filter(Boolean).join(" · ") || "—"}</span>
                 </span>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[a.status].cor}`}>{STATUS[a.status].rotulo}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  {comTroca.has(a.id) && <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-300">Exercício trocado</span>}
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[a.status].cor}`}>{STATUS[a.status].rotulo}</span>
+                </span>
               </Link>
             </li>
           ))}

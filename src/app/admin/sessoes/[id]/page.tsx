@@ -4,16 +4,17 @@ import { CompartilharPdf } from "@/components/CompartilharPdf";
 import { exigirAdmin } from "@/lib/admin";
 import { duracaoMin, formatarDataHora, formatarDuracao } from "@/lib/datas";
 import { resumoTecnica, rotuloTipoSerie } from "@/lib/prescricao";
-import { textoPse } from "@/lib/pse";
-import { nomeRealizado, planejadoSerie, textoCardio, textoCarga, textoEtapas } from "@/lib/relatorio";
+import { nivelPse } from "@/lib/pse";
+import { nomeRealizado, planejadoSerie, resultadoOrientacao, resumoOrientacao, textoCardio, textoCarga, textoEtapas, textoUltimaVez } from "@/lib/relatorio";
 import { ehValida, volumeExercicio, volumeSessao } from "@/lib/volume";
 import type { Sessao } from "@/lib/tipos";
+import { SeloOrientacao } from "@/components/SeloOrientacao";
 import { ExcluirSessao } from "./ExcluirSessao";
 
 export default async function DetalheSessao({ params }: PageProps<"/admin/sessoes/[id]">) {
   const { id } = await params;
   const supabase = await exigirAdmin();
-  const [{ data: s }, { data: config }] = await Promise.all([
+  const [{ data: s }, { data: config }, { data: ultimos }] = await Promise.all([
     supabase
       .from("sessoes")
       .select("*, exercicios:sessao_exercicios(*, series:sessao_series(*))")
@@ -21,10 +22,12 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
       .order("ordem", { referencedTable: "sessao_exercicios" })
       .maybeSingle(),
     supabase.from("configuracoes").select("nome_profissional, whatsapp").maybeSingle(),
+    supabase.rpc("sessao_ultimos", { p_sessao_id: id }),
   ]);
   if (!s) notFound();
   const sessao = {
     ...s,
+    ultimos: ultimos ?? {},
     profissional: config?.nome_profissional ?? null,
     whatsapp: config?.whatsapp ?? null,
     exercicios: [...s.exercicios]
@@ -33,6 +36,7 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
   } as unknown as Sessao;
   const d = duracaoMin(sessao.iniciada_em, sessao.finalizada_em);
   const vol = volumeSessao(sessao);
+  const orient = resumoOrientacao(sessao);
 
   return (
     <>
@@ -56,6 +60,7 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
             <p><span className="text-cinza">Séries válidas: </span><strong className="text-lg">{vol.validasFeitas} de {vol.validasPrescritas}</strong></p>
             {vol.outrasFeitas > 0 && <p><span className="text-cinza">Aquecimento / preparo / extra (fora do volume): </span><strong>{vol.outrasFeitas}</strong></p>}
             {vol.cardioPrescritos > 0 && <p><span className="text-cinza">Cardio: </span><strong>{vol.cardioFeitos} de {vol.cardioPrescritos}</strong></p>}
+            {orient && <p><span className="text-cinza">Orientação atingida: </span><strong className="text-lg">{orient.atingidas} de {orient.total}</strong></p>}
           </section>
           {sessao.exercicios.map((ex, i) => {
             const real = nomeRealizado(ex);
@@ -92,6 +97,9 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
                   <tbody>
                     {ex.series.map((se, j) => {
                       const etapas = textoEtapas(se);
+                      const orientacao = resultadoOrientacao(se, ex);
+                      const ultima = textoUltimaVez(sessao, ex, se);
+                      const pse = nivelPse(se.pse);
                       return (
                       <tr key={se.id} className={`border-t border-linha align-top ${ehValida(se) ? "" : "text-cinza"}`}>
                         <td className="px-5 py-2 text-cinza">{se.identificacao || j + 1}</td>
@@ -99,18 +107,27 @@ export default async function DetalheSessao({ params }: PageProps<"/admin/sessoe
                           {se.nome || "—"}
                           {se.tecnica && <span className="block text-[12px] font-normal text-cinza">{resumoTecnica(se.tecnica, se.tecnica_config)}</span>}
                           {etapas && <span className="block text-[13px] font-normal text-white">{etapas}</span>}
+                          {orientacao && <SeloOrientacao resultado={orientacao} />}
+                          {se.observacoes_planejadas && <span className="block text-[12px] font-normal text-cinza">Observação do profissional: {se.observacoes_planejadas}</span>}
+                          {ultima && <span className="block text-[12px] font-normal text-cinza">{ultima}</span>}
                         </td>
                         <td className="px-5 py-2">{ehValida(se) ? <span className="text-sucesso">Válida</span> : rotuloTipoSerie(se.tipo)}</td>
                         <td className="px-5 py-2 text-cinza">{planejadoSerie(se, ex)}</td>
                         <td className="px-5 py-2 text-right font-semibold">{textoCarga(se.carga)}</td>
                         <td className="px-5 py-2 text-right font-semibold">{ex.tipo === "isometrico" ? (se.duracao_seg !== null ? `${se.duracao_seg} s` : "—") : (se.repeticoes ?? "—")}</td>
-                        <td className="px-5 py-2">{textoPse(se.pse)}</td>
+                        <td className="px-5 py-2">
+                          {pse ? <strong className="font-semibold">{pse.valor}{pse.nome ? ` — ${pse.nome}` : ""}</strong> : "—"}
+                          {pse?.descricao && <span className="block text-[12px] text-cinza">{pse.descricao}</span>}
+                        </td>
                       </tr>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
+              )}
+              {ex.observacoes_profissional && (
+                <p className="border-t border-linha px-5 py-3 text-sm"><strong>Observação do profissional:</strong> {ex.observacoes_profissional}</p>
               )}
               {ex.observacoes_aluno && (
                 <p className="border-t border-linha px-5 py-3 text-sm"><strong>Observações do aluno:</strong> {ex.observacoes_aluno}</p>

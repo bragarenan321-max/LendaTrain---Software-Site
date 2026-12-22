@@ -2,19 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ESCALA_PSE, rotuloPse } from "@/lib/pse";
+import { ESCALA_PSE, nivelPse, textoPse, type NivelPse } from "@/lib/pse";
 
 /** Cor de cada faixa da escala (fácil → difícil). */
 const corPse = (v: number) => (v <= 3 ? "bg-emerald-600" : v <= 5 ? "bg-lime-600" : v <= 7 ? "bg-amber-500" : v <= 8 ? "bg-orange-600" : "bg-red-700");
+
+/** Nome do nível em destaque e a descrição embaixo, menor. */
+function TextoNivel({ nivel, grande = false }: { nivel: NivelPse; grande?: boolean }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      {nivel.nome && <span className={grande ? "titulo text-[26px] leading-tight" : "text-[16px] leading-tight font-bold text-white"}>{nivel.nome}</span>}
+      {nivel.descricao && <span className={`${grande ? "text-[15px]" : "text-[13px]"} leading-snug font-normal text-cinza`}>{nivel.descricao}</span>}
+    </span>
+  );
+}
 
 /**
  * Campo de PSE da área do aluno: toca no campo, abre a escala com a explicação de cada valor
  * e escolhe. O "i" mostra o significado do valor escolhido.
  */
-export function CampoPse({ valor, onMudar, rotulo = "PSE" }: { valor: string; onMudar: (v: string) => void; rotulo?: string }) {
+export function CampoPse({ valor, onMudar, rotulo = "PSE", ultima = null }: { valor: string; onMudar: (v: string) => void; rotulo?: string; ultima?: number | null }) {
   const [aberto, setAberto] = useState<"escolher" | "explicar" | null>(null);
   const n = valor === "" ? null : Number(valor);
-  const item = n === null ? null : ESCALA_PSE.find((p) => p.valor === n);
+  const item = nivelPse(n);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -24,16 +34,16 @@ export function CampoPse({ valor, onMudar, rotulo = "PSE" }: { valor: string; on
           <button
             type="button"
             aria-haspopup="dialog"
-            aria-label={n === null ? `${rotulo}: selecionar` : `${rotulo}: ${n}${item?.rotulo ? ` — ${item.rotulo}` : ""}. Tocar para mudar`}
+            aria-label={n === null ? `${rotulo}: selecionar` : `${rotulo}: ${textoPse(n)}. Tocar para mudar`}
             onClick={() => setAberto("escolher")}
-            className={`campo flex h-[52px] items-center gap-3 text-left text-[16px] ${n === null ? "text-cinza" : "font-semibold"}`}
+            className={`campo flex h-[56px] items-center gap-3 text-left text-[16px] ${n === null ? "text-cinza" : "font-semibold"}`}
           >
             {n === null ? (
               "Selecione a PSE"
             ) : (
               <>
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[17px] font-bold text-white ${corPse(n)}`}>{n}</span>
-                {rotuloPse(n) && <span className="truncate">{rotuloPse(n)}</span>}
+                {item && <TextoNivel nivel={item} />}
               </>
             )}
           </button>
@@ -42,11 +52,12 @@ export function CampoPse({ valor, onMudar, rotulo = "PSE" }: { valor: string; on
           type="button"
           onClick={() => setAberto(n === null ? "escolher" : "explicar")}
           aria-label={n === null ? "Ver a escala de PSE" : `O que significa PSE ${n}`}
-          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-borda text-[18px] font-bold text-cinza"
+          className="flex h-[56px] w-[52px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-borda text-[18px] font-bold text-cinza"
         >
           i
         </button>
       </div>
+      {ultima !== null && <p className="text-[12px] text-cinza">Última: {textoPse(ultima)}</p>}
       {aberto === "escolher" && (
         <Folha titulo="Escala de PSE" onFechar={() => setAberto(null)}>
           <p className="text-[13px] text-cinza">Percepção Subjetiva de Esforço: o quanto a série foi difícil para você. Toque no valor.</p>
@@ -65,7 +76,7 @@ export function CampoPse({ valor, onMudar, rotulo = "PSE" }: { valor: string; on
                     className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left ${marcado ? "border-white bg-white/10" : "border-linha"}`}
                   >
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[19px] font-bold ${corPse(p.valor)}`}>{p.valor}</span>
-                    <span className="min-w-0 text-[15px] font-semibold">{p.rotulo ?? ""}</span>
+                    <TextoNivel nivel={p} />
                   </button>
                 </li>
               );
@@ -82,10 +93,7 @@ export function CampoPse({ valor, onMudar, rotulo = "PSE" }: { valor: string; on
         <Folha titulo={`PSE ${n}`} onFechar={() => setAberto(null)}>
           <div className="flex items-center gap-4">
             <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[32px] font-bold ${corPse(n)}`}>{n}</span>
-            <div>
-              <p className="text-[13px] text-cinza">Descrição do Esforço Percebido</p>
-              <p className="titulo text-[24px] leading-tight">{rotuloPse(n) ?? "—"}</p>
-            </div>
+            {item && <TextoNivel nivel={item} grande />}
           </div>
           <button type="button" onClick={() => setAberto("escolher")} className="h-12 rounded-xl border border-borda font-semibold">Ver a escala completa / mudar</button>
         </Folha>

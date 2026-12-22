@@ -2,12 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CompartilharPdf } from "@/components/CompartilharPdf";
 import { TelaErroAluno } from "@/components/ErroAluno";
+import { SeloOrientacao } from "@/components/SeloOrientacao";
 import { Logo } from "@/components/Logo";
 import { carregarSessao } from "@/lib/aluno";
 import { duracaoMin, formatarData, formatarDuracao, formatarHora } from "@/lib/datas";
 import { rotuloTipoSerie } from "@/lib/prescricao";
 import { textoPse } from "@/lib/pse";
-import { nomeRealizado, textoCardio, textoCarga, textoEtapas } from "@/lib/relatorio";
+import { nomeRealizado, resultadoOrientacao, resumoOrientacao, textoCardio, textoCarga, textoEtapas } from "@/lib/relatorio";
 import { ehValida, volumeSessao } from "@/lib/volume";
 
 export default async function ConclusaoTreino({ params, searchParams }: PageProps<"/a/[token]/s/[sessaoId]">) {
@@ -20,6 +21,7 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
   const data = sessao.finalizada_em ?? sessao.iniciada_em;
   const d = duracaoMin(sessao.iniciada_em, sessao.finalizada_em);
   const vol = volumeSessao(sessao);
+  const orient = resumoOrientacao(sessao);
   return (
     <main className="flex flex-col gap-5 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
       <div className="flex justify-center">
@@ -40,6 +42,7 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
           <strong>{vol.validasFeitas}</strong> de {vol.validasPrescritas} séries válidas
           {vol.cardioPrescritos ? <> · cardio {vol.cardioFeitos}/{vol.cardioPrescritos}</> : null}
         </p>
+        {orient && <p className="text-[15px]">Orientação do profissional atingida em <strong>{orient.atingidas}</strong> de {orient.total} {orient.total === 1 ? "série" : "séries"}</p>}
       </div>
 
       <CompartilharPdf sessao={sessao} />
@@ -57,7 +60,9 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
                 <p className="text-sm">{textoCardio(ex).realizado}</p>
               ) : (
               <ul className="flex flex-col gap-1 text-sm">
-                {ex.series.map((s, j) => (
+                {ex.series.map((s, j) => {
+                  const orientacao = resultadoOrientacao(s, ex);
+                  return (
                   <li key={s.id} className={`flex flex-col border-b border-linha pb-1 ${ehValida(s) ? "" : "text-cinza"}`}>
                     <span className="flex justify-between gap-2">
                       <span>Série {s.identificacao || j + 1}{s.nome ? ` — ${s.nome}` : ""}{ehValida(s) ? "" : ` (${rotuloTipoSerie(s.tipo).toLowerCase()})`}</span>
@@ -66,8 +71,10 @@ export default async function ConclusaoTreino({ params, searchParams }: PageProp
                       </span>
                     </span>
                     {textoEtapas(s) && <span className="text-[13px] text-cinza">{textoEtapas(s)}</span>}
+                    {orientacao && <SeloOrientacao resultado={orientacao} />}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
               )}
               {ex.observacoes_aluno && <p className="text-sm text-cinza">Obs.: {ex.observacoes_aluno}</p>}

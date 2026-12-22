@@ -42,6 +42,9 @@ export type ExercicioBiblioteca = {
   arquivado: boolean;
 };
 
+/** Grupo de substituição: exercícios parecidos que o aluno pode trocar entre si. */
+export type GrupoSubstituicao = { id: string; nome: string; exercicios: string[] };
+
 export type ItemTreino = ItemPrescrito;
 type Estado = { id: string; nome: string; capa_path: string | null; dias_semana: number[]; grupos: GrupoPrescrito[]; exercicios: ItemPrescrito[] };
 
@@ -68,6 +71,8 @@ export const novaSerie = (anterior?: Partial<SeriePrescrita>, n: number | string
   tipo: anterior?.tipo ?? "valida",
   descanso_seg: anterior?.descanso_seg ?? null,
   tempo_seg: anterior?.tempo_seg ?? null,
+  carga_orientada: anterior?.carga_orientada ?? null,
+  reps_orientadas: anterior?.reps_orientadas ?? null,
   tecnica: null,
   tecnica_config: null,
 });
@@ -82,7 +87,7 @@ function normalizarGrupos(e: Estado): Estado {
   return { ...e, grupos: validos, exercicios: e.exercicios.map((x) => (x.grupo_id && !ids.has(x.grupo_id) ? { ...x, grupo_id: null } : x)) };
 }
 
-export function EditorTreino({ inicial, biblioteca: bibliotecaInicial, fichaId }: { inicial: Estado; biblioteca: ExercicioBiblioteca[]; fichaId: string }) {
+export function EditorTreino({ inicial, biblioteca: bibliotecaInicial, gruposSubstituicao, fichaId }: { inicial: Estado; biblioteca: ExercicioBiblioteca[]; gruposSubstituicao: GrupoSubstituicao[]; fichaId: string }) {
   const [estado, setEstado] = useState<Estado>(inicial);
   const [salvo, setSalvo] = useState(JSON.stringify(inicial));
   const [biblioteca, setBiblioteca] = useState(bibliotecaInicial);
@@ -261,6 +266,7 @@ export function EditorTreino({ inicial, biblioteca: bibliotecaInicial, fichaId }
                 total={estado.exercicios.length}
                 rotuloGrupo={grupo ? `Bi-set ${letraGrupo}${primeiroDoGrupo ? 1 : 2}` : null}
                 biblioteca={biblioteca}
+                gruposSubstituicao={gruposSubstituicao}
                 porId={porId}
                 onMudar={(p) => setItem(i, p)}
                 onMover={(d) => set({ exercicios: mover(estado.exercicios, i, d) })}
@@ -331,6 +337,7 @@ function CartaoItem({
   total,
   rotuloGrupo,
   biblioteca,
+  gruposSubstituicao,
   porId,
   onMudar,
   onMover,
@@ -343,6 +350,7 @@ function CartaoItem({
   total: number;
   rotuloGrupo: string | null;
   biblioteca: ExercicioBiblioteca[];
+  gruposSubstituicao: GrupoSubstituicao[];
   porId: Map<string, ExercicioBiblioteca>;
   onMudar: (p: Partial<ItemPrescrito>) => void;
   onMover: (d: -1 | 1) => void;
@@ -459,12 +467,32 @@ function CartaoItem({
       )}
 
       {item.tipo !== "cardio" && (
-        <EditorSubstitutos item={item} original={ex} biblioteca={biblioteca} onMudar={(substitutos) => onMudar({ substitutos })} />
+        <EditorSubstitutos item={item} original={ex} biblioteca={biblioteca} grupos={gruposSubstituicao} onMudar={(substitutos) => onMudar({ substitutos })} />
       )}
     </li>
   );
 }
 
+
+/** Campo de carga que aceita vírgula ("22,5") enquanto a pessoa digita. */
+function CampoCarga({ valor, onMudar }: { valor: number | null; onMudar: (v: number | null) => void }) {
+  const [texto, setTexto] = useState(txt(valor).replace(".", ","));
+  return (
+    <input
+      aria-label="Carga orientada (kg)"
+      inputMode="decimal"
+      value={texto}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^\d.,]/g, "");
+        setTexto(t);
+        onMudar(numero(t));
+      }}
+      onBlur={() => setTexto(txt(valor).replace(".", ","))}
+      placeholder="Ex.: 40"
+      className="campo-admin h-9 w-32"
+    />
+  );
+}
 
 function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: SeriePrescrita[]) => void }) {
   const [aberta, setAberta] = useState<string | null>(null);
@@ -524,6 +552,21 @@ function EditorSeries({ item, onMudar }: { item: ItemPrescrito; onMudar: (s: Ser
                 </button>
                 <button type="button" aria-label="Excluir série" className="botao-perigo h-9 w-9 px-0" onClick={() => onMudar(item.series.filter((_, k) => k !== j))}>×</button>
               </div>
+              {s.tipo === "valida" && (
+                <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-linha pt-2" role="group" aria-label="Orientação do profissional">
+                  <p className="w-full text-[12px] text-cinza sm:w-auto sm:self-center">Orientação para o aluno <span className="text-cinza-escuro">(opcional)</span></p>
+                  <label className="rotulo text-[11px]">
+                    Carga (kg)
+                    <CampoCarga valor={s.carga_orientada} onMudar={(v) => setSerie(j, { carga_orientada: v })} />
+                  </label>
+                  {!iso && (
+                    <label className="rotulo text-[11px]">
+                      Repetições a bater
+                      <input aria-label="Repetições orientadas" inputMode="numeric" value={txt(s.reps_orientadas)} onChange={(e) => setSerie(j, { reps_orientadas: numero(e.target.value.replace(/\D/g, "")) })} placeholder="Ex.: 10" className="campo-admin h-9 w-32" />
+                    </label>
+                  )}
+                </div>
+              )}
               {!expandida && extras.length > 0 && <p className="mt-1.5 pl-1 text-[12px] text-cinza">{extras.join(" · ")}</p>}
               {expandida && (
                 <div className="mt-3 flex flex-col gap-3 border-t border-linha pt-3">
@@ -699,21 +742,42 @@ function EditorCardio({ valor: c, onMudar }: { valor: Cardio; onMudar: (c: Cardi
   );
 }
 
-function EditorSubstitutos({ item, original, biblioteca, onMudar }: { item: ItemPrescrito; original?: ExercicioBiblioteca; biblioteca: ExercicioBiblioteca[]; onMudar: (s: SubstitutoPrescrito[]) => void }) {
+function EditorSubstitutos({ item, original, biblioteca, grupos, onMudar }: { item: ItemPrescrito; original?: ExercicioBiblioteca; biblioteca: ExercicioBiblioteca[]; grupos: GrupoSubstituicao[]; onMudar: (s: SubstitutoPrescrito[]) => void }) {
   const lista = item.substitutos;
+  // Exercícios que já aparecem sozinhos para o aluno por estarem no mesmo grupo
+  const doGrupo = grupos
+    .filter((g) => g.exercicios.includes(item.exercicio_id))
+    .map((g) => ({
+      ...g,
+      nomes: g.exercicios
+        .filter((id) => id !== item.exercicio_id && !lista.some((s) => s.exercicio_id === id))
+        .map((id) => biblioteca.find((b) => b.id === id && !b.arquivado)?.nome)
+        .filter(Boolean),
+    }));
+  const totalGrupo = new Set(doGrupo.flatMap((g) => g.nomes)).size;
   const set = (k: number, p: Partial<SubstitutoPrescrito>) => onMudar(lista.map((x, z) => (z === k ? { ...x, ...p } : x)));
   // Mesmo grupo muscular / padrão de movimento primeiro
   const parecidos = biblioteca.filter((b) => !b.arquivado && b.id !== item.exercicio_id && original &&
     ((original.grupo_muscular && b.grupo_muscular === original.grupo_muscular) || (original.padrao_movimento && b.padrao_movimento === original.padrao_movimento)));
   const outros = biblioteca.filter((b) => !b.arquivado && b.id !== item.exercicio_id && !parecidos.includes(b));
   return (
-    <details open={lista.length > 0} className="rounded-lg border border-linha">
+    <details open={lista.length > 0 || totalGrupo > 0} className="rounded-lg border border-linha">
       <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold">
-        Substituições {lista.length ? <span className="text-sucesso">· {lista.length} alternativa{lista.length === 1 ? "" : "s"}</span> : <span className="font-normal text-cinza">· se a máquina estiver ocupada, quebrada ou indisponível</span>}
+        Substituições {lista.length + totalGrupo ? <span className="text-sucesso">· {lista.length + totalGrupo} alternativa{lista.length + totalGrupo === 1 ? "" : "s"}</span> : <span className="font-normal text-cinza">· se a máquina estiver ocupada, quebrada ou indisponível</span>}
       </summary>
       <div className="flex flex-col gap-3 border-t border-linha p-4">
+        {doGrupo.map((g) => (
+          <p key={g.id} className="rounded-lg border border-verde/50 bg-verde/10 px-3 py-2 text-[14px]">
+            Pelo grupo <strong>{g.nome}</strong>, o aluno já pode trocar por: {g.nomes.length ? g.nomes.join(", ") : "nenhum outro exercício"}.
+          </p>
+        ))}
+        {!doGrupo.length && item.exercicio_id && (
+          <p className="text-[13px] text-cinza">
+            Este exercício não está em nenhum grupo. <Link href="/admin/exercicios/grupos" target="_blank" className="text-white underline">Criar grupos de substituição</Link>
+          </p>
+        )}
         <p className="text-[13px] text-cinza">
-          A ordem é a prioridade. O aluno escolhe o motivo e vê só as alternativas marcadas para ele. O exercício original continua na ficha.
+          Abaixo, alternativas só deste treino (aparecem antes das do grupo). A ordem é a prioridade. O aluno escolhe o motivo e vê só as alternativas marcadas para ele. O exercício original continua na ficha.
           {original?.grupo_muscular && <> Sugestões do mesmo grupo ({original.grupo_muscular}) aparecem primeiro.</>}
         </p>
         {lista.map((su, k) => (

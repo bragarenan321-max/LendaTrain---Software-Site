@@ -15,6 +15,9 @@ export type SerieSessao = {
   tipo: TipoSerie;
   descanso_seg: number | null;
   tempo_seg: number | null;
+  /** Orientação do profissional para a série válida (null = não orientou). */
+  carga_orientada: number | null;
+  reps_orientadas: number | null;
   tecnica: "dropset" | "myoreps" | null;
   tecnica_config: ConfigTecnica | null;
   // Registro
@@ -39,8 +42,14 @@ export type Alternativa = {
 
 export type CardioRegistro = { duracao_seg?: number; distancia_km?: number; fc_media?: number; rodadas?: number };
 
+/** O que o aluno fez na última vez, em cada série válida (null = série em branco). */
+export type SerieAnterior = { carga: number | null; repeticoes: number | null; pse: number | null; duracao_seg: number | null };
+export type UltimaVez = { quando: string; series: (SerieAnterior | null)[] };
+
 export type ExercicioSessao = {
   id: string;
+  /** Exercício da biblioteca que foi prescrito (null em registros antigos sem correspondência). */
+  exercicio_id: string | null;
   ordem: number;
   nome: string;
   descricao: string | null;
@@ -78,6 +87,8 @@ export type Sessao = {
   finalizada_em: string | null;
   observacoes_gerais: string | null;
   exercicios: ExercicioSessao[];
+  /** Última vez de cada exercício (e dos substitutos), por exercicio_id. */
+  ultimos?: Record<string, UltimaVez>;
   whatsapp?: string | null;
   profissional?: string | null;
 };

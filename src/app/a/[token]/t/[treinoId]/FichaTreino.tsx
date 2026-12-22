@@ -16,7 +16,8 @@ import {
   type ConfigMyo,
   type Motivo,
 } from "@/lib/prescricao";
-import type { Alternativa, CardioRegistro, ExercicioSessao, Sessao, SerieSessao } from "@/lib/tipos";
+import { ultimaVez } from "@/lib/relatorio";
+import type { Alternativa, CardioRegistro, ExercicioSessao, Sessao, SerieAnterior, SerieSessao } from "@/lib/tipos";
 import { ehValida, textoSeriesExercicio } from "@/lib/volume";
 import { FaixaReps } from "./Repeticoes";
 import { DescricaoTecnica, MetasSerie, OrientacaoSerie, OrientacoesExercicio, ResumoCardio, SeloTipo, TextoAuto, montarBlocos } from "./partes";
@@ -370,7 +371,7 @@ function Ficha({ token, sessao }: { token: string; sessao: Sessao }) {
   const total = itens.length;
   const pct = total ? Math.round((feitos / total) * 100) : 0;
   const blocos = useMemo(() => montarBlocos(sessao.exercicios), [sessao]);
-  const comum = { valores, obsEx, trocas, cardio, pendentes: pendentesIds, acoes };
+  const comum = { valores, obsEx, trocas, cardio, pendentes: pendentesIds, acoes, ultimos: sessao.ultimos };
 
   return (
     <main className="pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -505,6 +506,7 @@ type PropsComuns = {
   cardio: Record<string, CardioCampos>;
   pendentes: Set<string>;
   acoes: Acoes;
+  ultimos: Sessao["ultimos"];
 };
 
 /** Exercício efetivamente feito: o original ou a alternativa escolhida. */
@@ -513,14 +515,20 @@ function exibido(ex: ExercicioSessao, troca: Substituicao): { alt: Alternativa |
   return { alt: ex.substitutos.find((s) => s.exercicio_id === troca.exercicio_id) ?? null, motivo: troca.motivo };
 }
 
-const CartaoExercicio = memo(function CartaoExercicio({ ex, indice, valores, obsEx, trocas, pendentes, acoes }: PropsComuns & { ex: ExercicioSessao; indice: number }) {
+/** Última vez do exercício que está sendo feito (original ou substituto) e se houve troca. */
+const contexto = (ex: ExercicioSessao, s: SerieSessao, troca: Substituicao, ultimos: Sessao["ultimos"]) => ({
+  trocado: !!troca,
+  ultima: ultimaVez({ ultimos }, ex, s, troca?.exercicio_id ?? ex.exercicio_id),
+});
+
+const CartaoExercicio = memo(function CartaoExercicio({ ex, indice, valores, obsEx, trocas, pendentes, acoes, ultimos }: PropsComuns & { ex: ExercicioSessao; indice: number }) {
   return (
     <article className="flex flex-col gap-3.5" aria-labelledby={`ex-${ex.id}`}>
       <TopoExercicio ex={ex} indice={indice} troca={trocas[ex.id] ?? null} onTroca={(t) => acoes.onTroca(ex.id, t)} />
       <section className="flex flex-col gap-4 rounded-[18px] border-2 border-vermelho p-4">
         <h2 className="titulo text-[22px] leading-tight text-vermelho-texto">{ex.tipo === "isometrico" ? "Anotação de tempo e carga" : "Anotação de cargas e repetições"}</h2>
         {ex.series.map((s, j) => (
-          <LinhaSerie key={s.id} serie={s} ex={ex} n={j + 1} v={valores[s.id]} pendente={pendentes.has(s.id)} acoes={acoes}
+          <LinhaSerie key={s.id} serie={s} ex={ex} n={j + 1} v={valores[s.id]} pendente={pendentes.has(s.id)} acoes={acoes} {...contexto(ex, s, trocas[ex.id], ultimos)}
             descanso={{ seg: descansoDaSerie(s, ex), rotulo: "Descanso" }} />
         ))}
         <ObsExercicio ex={ex} obs={obsEx[ex.id] ?? ""} acoes={acoes} />
@@ -530,7 +538,7 @@ const CartaoExercicio = memo(function CartaoExercicio({ ex, indice, valores, obs
 });
 
 /** Bi-set: os 2 exercícios juntos, com as séries intercaladas por rodada. */
-const CartaoBiset = memo(function CartaoBiset({ a, b, indice, letra, valores, obsEx, trocas, pendentes, acoes }: PropsComuns & { a: ExercicioSessao; b: ExercicioSessao; indice: number; letra: string }) {
+const CartaoBiset = memo(function CartaoBiset({ a, b, indice, letra, valores, obsEx, trocas, pendentes, acoes, ultimos }: PropsComuns & { a: ExercicioSessao; b: ExercicioSessao; indice: number; letra: string }) {
   const rodadas = Math.max(a.series.length, b.series.length);
   const intervalo = a.grupo_intervalo_seg ?? 0;
   const descansoFinal = a.grupo_descanso_seg;
@@ -555,11 +563,11 @@ const CartaoBiset = memo(function CartaoBiset({ a, b, indice, letra, valores, ob
           <div key={r} className="flex flex-col gap-3 rounded-2xl bg-superficie/60 p-3" aria-label={`Rodada ${r + 1}`}>
             <p className="text-[12px] font-bold tracking-wide text-cinza uppercase">Rodada {r + 1} de {rodadas}</p>
             {a.series[r] && (
-              <LinhaSerie serie={a.series[r]} ex={a} n={r + 1} v={valores[a.series[r].id]} pendente={pendentes.has(a.series[r].id)} acoes={acoes} prefixo={`${letra}1 · ${nomeA}`}
+              <LinhaSerie serie={a.series[r]} ex={a} n={r + 1} v={valores[a.series[r].id]} pendente={pendentes.has(a.series[r].id)} acoes={acoes} {...contexto(a, a.series[r], trocas[a.id], ultimos)} prefixo={`${letra}1 · ${nomeA}`}
                 descanso={b.series[r] ? { seg: intervalo || null, rotulo: "Intervalo", detalhe: `Próximo: ${letra}2 · ${nomeB}` } : { seg: descansoFinal ?? descansoDaSerie(a.series[r], a), rotulo: "Descanso" }} />
             )}
             {b.series[r] && (
-              <LinhaSerie serie={b.series[r]} ex={b} n={r + 1} v={valores[b.series[r].id]} pendente={pendentes.has(b.series[r].id)} acoes={acoes} prefixo={`${letra}2 · ${nomeB}`}
+              <LinhaSerie serie={b.series[r]} ex={b} n={r + 1} v={valores[b.series[r].id]} pendente={pendentes.has(b.series[r].id)} acoes={acoes} {...contexto(b, b.series[r], trocas[b.id], ultimos)} prefixo={`${letra}2 · ${nomeB}`}
                 descanso={{ seg: descansoFinal ?? descansoDaSerie(b.series[r], b), rotulo: "Descanso", detalhe: r + 1 < rodadas ? `Próximo: rodada ${r + 2}` : undefined }} />
             )}
           </div>
@@ -630,7 +638,10 @@ export function TopoExercicio({
             <strong>Substituição:</strong> fazendo <strong>{alt.nome}</strong> no lugar de <strong>{ex.nome}</strong> ({rotuloMotivo(motivo).toLowerCase()}).
           </p>
           {alt.grupo_muscular && <p className="text-cinza">Grupo muscular: {alt.grupo_muscular}</p>}
-          {alt.orientacao && <p><strong>Orientação do treinador: </strong>{alt.orientacao}</p>}
+          {motivo === "indisponivel" && (
+            <p>Ao finalizar o treino, <strong>{alt.nome}</strong> passa a ser o exercício padrão deste treino e seu profissional é avisado.</p>
+          )}
+          {alt.orientacao && <p><strong>Orientação do profissional: </strong>{alt.orientacao}</p>}
           {alt.descricao && <p className="text-[#c8c8c8]">{alt.descricao}</p>}
           {onTroca && (
             <button type="button" onClick={() => onTroca(null)} className="self-start py-1 text-[13px] text-cinza underline">Voltar ao exercício original</button>
@@ -667,8 +678,8 @@ function EscolherSubstituto({ ex, onFechar, onEscolher }: { ex: ExercicioSessao;
       </div>
       {motivo && (
         <div className="flex flex-col gap-3">
-          <p className="text-[13px] font-bold tracking-wide text-cinza uppercase">Alternativas do seu treinador</p>
-          {!lista.length && <p className="rounded-xl bg-superficie p-3 text-[14px] text-cinza">Não há alternativa cadastrada para este caso. Fale com seu treinador.</p>}
+          <p className="text-[13px] font-bold tracking-wide text-cinza uppercase">Opções de troca</p>
+          {!lista.length && <p className="rounded-xl bg-superficie p-3 text-[14px] text-cinza">Não há alternativa cadastrada para este caso. Fale com seu profissional.</p>}
           {lista.map((alt, k) => (
             <article key={alt.exercicio_id} className="overflow-hidden rounded-2xl border border-linha bg-superficie">
               <div className="h-[180px] bg-cartao">
@@ -706,6 +717,12 @@ function BotaoTempo({ seg, rotulo, detalhe, id, cor = "sky" }: { seg: number; ro
   );
 }
 
+/** O que foi feito na última vez, discreto, embaixo do campo. */
+function Ultima({ valor, unidade }: { valor: number | null | undefined; unidade: string }) {
+  if (valor === null || valor === undefined) return null;
+  return <span className="text-[12px] text-cinza">Última: {paraTexto(valor)} {unidade}</span>;
+}
+
 function LinhaSerie({
   serie,
   ex,
@@ -715,6 +732,8 @@ function LinhaSerie({
   acoes,
   descanso,
   prefixo,
+  trocado,
+  ultima,
 }: {
   serie: SerieSessao;
   ex: ExercicioSessao;
@@ -724,6 +743,8 @@ function LinhaSerie({
   acoes: Acoes;
   descanso: { seg: number | null; rotulo: string; detalhe?: string };
   prefixo?: string;
+  trocado: boolean;
+  ultima: SerieAnterior | null;
 }) {
   const t = useTemporizador();
   const ident = serie.identificacao || String(n);
@@ -758,10 +779,11 @@ function LinhaSerie({
         </div>
         <MetasSerie serie={serie} ex={ex} />
       </div>
-      <OrientacaoSerie serie={serie} />
+      <OrientacaoSerie serie={serie} trocado={trocado} />
       <DescricaoTecnica serie={serie} />
       <div className="grid grid-cols-2 gap-2.5">
-        <label className="flex flex-col gap-1 text-xs text-cinza">
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-xs text-cinza">
           {serie.tecnica === "myoreps" ? "Carga (kg) · ativação" : "Carga (kg)"}
           <input
             type="text"
@@ -776,7 +798,10 @@ function LinhaSerie({
             className={`${base} ${cargaValida(v.carga) ? "" : "border-vermelho-texto"}`}
           />
         </label>
+          <Ultima valor={ultima?.carga} unidade="kg" />
+        </div>
         {iso ? (
+          <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1 text-xs text-cinza">
             Tempo feito (s)
             <input
@@ -792,7 +817,10 @@ function LinhaSerie({
               className={`${base} ${duracaoValida(v.duracao) ? "" : "border-vermelho-texto"}`}
             />
           </label>
+          <Ultima valor={ultima?.duracao_seg} unidade="s" />
+        </div>
         ) : (
+          <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1 text-xs text-cinza">
             {serie.tecnica === "myoreps" ? "Reps · ativação" : serie.tecnica === "dropset" ? "Reps · série principal" : "Repetições"}
             <input
@@ -809,6 +837,8 @@ function LinhaSerie({
               className={`${base} ${repsValida(v.repeticoes) ? "" : "border-vermelho-texto"}`}
             />
           </label>
+          <Ultima valor={ultima?.repeticoes} unidade="reps" />
+        </div>
         )}
       </div>
 
@@ -843,7 +873,7 @@ function LinhaSerie({
         </ol>
       )}
 
-      <CampoPse valor={v.pse} onMudar={(p) => set({ pse: p })} />
+      <CampoPse valor={v.pse} ultima={ultima?.pse ?? null} onMudar={(p) => set({ pse: p })} />
 
       <div className="flex flex-wrap items-center gap-2">
         {iso && serie.tempo_seg && (

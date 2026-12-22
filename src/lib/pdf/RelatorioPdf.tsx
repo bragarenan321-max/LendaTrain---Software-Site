@@ -1,8 +1,8 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { duracaoMin, formatarData, formatarDuracao, formatarHora } from "@/lib/datas";
 import { resumoTecnica, rotuloTipoSerie } from "@/lib/prescricao";
-import { textoPse } from "@/lib/pse";
-import { nomeRealizado, planejadoSerie, textoCardio, textoEtapas } from "@/lib/relatorio";
+import { nivelPse } from "@/lib/pse";
+import { nomeRealizado, planejadoSerie, resultadoOrientacao, resumoOrientacao, textoCardio, textoEtapas, textoUltimaVez } from "@/lib/relatorio";
 import { ehValida, volumeExercicio, volumeSessao } from "@/lib/volume";
 import type { Sessao } from "@/lib/tipos";
 
@@ -57,6 +57,10 @@ const s = StyleSheet.create({
   c5: { width: "10%", paddingHorizontal: 6, textAlign: "right" },
   c6: { width: "21%", paddingHorizontal: 6 },
   negrito: { fontWeight: 700 },
+  serie: { borderBottomWidth: 1, borderColor: "#eeeeee" },
+  extras: { paddingHorizontal: 6, paddingBottom: 4, gap: 1.5, fontSize: 8 },
+  ultima: { color: CINZA, fontSize: 7.5 },
+  pseDescricao: { fontSize: 7, color: CINZA },
   obs: { borderWidth: 1, borderTopWidth: 0, borderColor: "#e2e2e2", padding: 7, fontSize: 8.5, color: "#333" },
   obsRotulo: { fontWeight: 700, color: "#111" },
   geral: { marginTop: 4, borderLeftWidth: 3, borderColor: VERMELHO, backgroundColor: "#f6f6f6", padding: 10 },
@@ -73,6 +77,7 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
   const data = sessao.finalizada_em ?? sessao.iniciada_em;
   const duracao = duracaoMin(sessao.iniciada_em, sessao.finalizada_em);
   const vol = volumeSessao(sessao);
+  const orient = resumoOrientacao(sessao);
   const infos: [string, string][] = [
     ["Aluno", sessao.aluno_nome],
     ["Treino", sessao.treino_nome],
@@ -103,6 +108,15 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
               </View>
             ))}
           </View>
+
+          {orient ? (
+            <View style={[s.geral, { marginTop: 0, marginBottom: 14 }]} wrap={false}>
+              <Text>
+                <Text style={s.negrito}>Orientação do profissional: </Text>
+                {`atingida em ${orient.atingidas} de ${orient.total} ${orient.total === 1 ? "série orientada" : "séries orientadas"}.`}
+              </Text>
+            </View>
+          ) : null}
 
           {sessao.exercicios.map((ex, i) => {
             const real = nomeRealizado(ex);
@@ -135,8 +149,12 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
                 {ex.series.map((se, j) => {
                   const etapas = textoEtapas(se);
                   const valida = ehValida(se);
+                  const orientacao = resultadoOrientacao(se, ex);
+                  const ultima = textoUltimaVez(sessao, ex, se);
+                  const pse = nivelPse(se.pse);
                   return (
-                  <View key={se.id} style={[s.linha, valida ? {} : { color: CINZA }]} wrap={false}>
+                  <View key={se.id} style={s.serie} wrap={false}>
+                  <View style={[s.linha, { borderBottomWidth: 0 }, valida ? {} : { color: CINZA }]}>
                     <Text style={s.c1}>{se.identificacao || String(j + 1)}</Text>
                     <View style={s.c2}>
                       <Text style={s.negrito}>{`${se.nome || "—"}${valida ? "" : ` (${rotuloTipoSerie(se.tipo).toLowerCase()})`}`}</Text>
@@ -146,12 +164,35 @@ export function RelatorioPdf({ sessao, logo }: { sessao: Sessao; logo: string })
                     <Text style={s.c3}>{planejadoSerie(se, ex)}</Text>
                     <Text style={[s.c4, s.negrito]}>{num(se.carga)}</Text>
                     <Text style={[s.c5, s.negrito]}>{iso ? (se.duracao_seg !== null ? `${se.duracao_seg} s` : "—") : num(se.repeticoes)}</Text>
-                    <Text style={s.c6}>{textoPse(se.pse)}</Text>
+                    <View style={s.c6}>
+                      <Text style={s.negrito}>{pse ? `${pse.valor}${pse.nome ? ` — ${pse.nome}` : ""}` : "—"}</Text>
+                      {pse?.descricao ? <Text style={s.pseDescricao}>{pse.descricao}</Text> : null}
+                    </View>
+                  </View>
+                  {orientacao || ultima || se.observacoes_planejadas ? (
+                    <View style={s.extras}>
+                      {orientacao ? (
+                        <Text>
+                          <Text style={s.negrito}>Orientação do profissional: </Text>
+                          {`${orientacao.orientacao} — `}
+                          <Text style={{ fontWeight: 700, color: orientacao.situacao === "atingiu" ? "#11803b" : orientacao.situacao === "nao" ? VERMELHO : CINZA }}>{orientacao.texto}</Text>
+                        </Text>
+                      ) : null}
+                      {se.observacoes_planejadas ? <Text><Text style={s.negrito}>Observação do profissional: </Text>{se.observacoes_planejadas}</Text> : null}
+                      {ultima ? <Text style={s.ultima}>{ultima}</Text> : null}
+                    </View>
+                  ) : null}
                   </View>
                   );
                 })}
               </View>
               )}
+              {ex.observacoes_profissional ? (
+                <Text style={s.obs}>
+                  <Text style={s.obsRotulo}>Observação do profissional: </Text>
+                  {ex.observacoes_profissional}
+                </Text>
+              ) : null}
               {ex.observacoes_aluno ? (
                 <Text style={s.obs}>
                   <Text style={s.obsRotulo}>Observações do exercício: </Text>

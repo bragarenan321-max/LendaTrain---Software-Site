@@ -7,15 +7,16 @@ import { EditorTreino, type ExercicioBiblioteca, type ItemTreino } from "./Edito
 export default async function PaginaTreino({ params }: PageProps<"/admin/treinos/[id]">) {
   const { id } = await params;
   const supabase = await exigirAdmin();
-  const [{ data: treino }, { data: biblioteca }] = await Promise.all([
+  const [{ data: treino }, { data: biblioteca }, { data: gruposSub }] = await Promise.all([
     supabase
       .from("treinos")
       .select(
-        "id, nome, capa_path, dias_semana, fichas(id, nome, aluno_id, alunos(id, nome, token)), treino_grupos(id, tipo, intervalo_seg, descanso_seg), treino_exercicios(id, exercicio_id, ordem, repeticoes, instrucoes, observacoes, tipo, descanso_seg, imagem_path, video_path, video_url, cardio, grupo_id, treino_substitutos(exercicio_id, prioridade, motivos, orientacao), series_planejadas(id, ordem, nome, identificacao, repeticoes, observacoes, tipo, descanso_seg, tempo_seg, tecnica, tecnica_config))",
+        "id, nome, capa_path, dias_semana, fichas(id, nome, aluno_id, alunos(id, nome, token)), treino_grupos(id, tipo, intervalo_seg, descanso_seg), treino_exercicios(id, exercicio_id, ordem, repeticoes, instrucoes, observacoes, tipo, descanso_seg, imagem_path, video_path, video_url, cardio, grupo_id, treino_substitutos(exercicio_id, prioridade, motivos, orientacao), series_planejadas(id, ordem, nome, identificacao, repeticoes, observacoes, tipo, descanso_seg, tempo_seg, carga_orientada, reps_orientadas, tecnica, tecnica_config))",
       )
       .eq("id", id)
       .maybeSingle(),
     supabase.from("exercicios").select("id, nome, imagem_path, video_path, video_url, grupo_muscular, padrao_movimento, arquivado").order("nome"),
+    supabase.from("grupos_exercicios").select("id, nome, grupos_exercicios_itens(exercicio_id, ordem)").order("nome"),
   ]);
   if (!treino) notFound();
   const ficha = treino.fichas as unknown as { id: string; nome: string; alunos: { id: string; nome: string; token: string } };
@@ -49,6 +50,8 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
           tipo: s.tipo as TipoSerie,
           descanso_seg: s.descanso_seg,
           tempo_seg: s.tempo_seg,
+          carga_orientada: s.carga_orientada,
+          reps_orientadas: s.reps_orientadas,
           tecnica: s.tecnica as Tecnica | null,
           tecnica_config: s.tecnica_config as ConfigTecnica | null,
         })),
@@ -69,6 +72,7 @@ export default async function PaginaTreino({ params }: PageProps<"/admin/treinos
         key={treino.id}
         inicial={{ id: treino.id, nome: treino.nome, capa_path: treino.capa_path, dias_semana: treino.dias_semana, grupos, exercicios: itens }}
         biblioteca={(biblioteca ?? []) as ExercicioBiblioteca[]}
+        gruposSubstituicao={(gruposSub ?? []).map((g) => ({ id: g.id, nome: g.nome, exercicios: [...g.grupos_exercicios_itens].sort((a, b) => a.ordem - b.ordem).map((x) => x.exercicio_id) }))}
         fichaId={ficha.id}
       />
     </>
