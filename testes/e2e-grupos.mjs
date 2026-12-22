@@ -14,7 +14,11 @@ const DB = process.env.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322
 const ANON = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
 const FOTOS = process.env.FOTOS ?? "/tmp";
 
-const sql = (q) => execFileSync("psql", [DB, "-At", "-F", "|", "-c", q], { encoding: "utf8" }).trim();
+// Caminhos fixos (não dependem do PATH); ajuste por variável se estiverem em outro lugar
+const PSQL = process.env.PSQL ?? "/usr/bin/psql";
+const PDFTOTEXT = process.env.PDFTOTEXT ?? "/usr/bin/pdftotext";
+
+const sql = (q) => execFileSync(PSQL, [DB, "-At", "-F", "|", "-c", q], { encoding: "utf8" }).trim();
 const inserir = (q) => sql(q).split("\n")[0];
 let passos = 0;
 function ok(cond, msg) {
@@ -105,7 +109,7 @@ try {
     await a.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Baixar PDF" && !b.disabled), null, { timeout: 30000 });
     const [d] = await Promise.all([a.waitForEvent("download"), a.getByRole("button", { name: "Baixar PDF" }).click()]);
     await d.saveAs(`${FOTOS}/${arquivo}`);
-    return execFileSync("pdftotext", ["-layout", `${FOTOS}/${arquivo}`, "-"], { encoding: "utf8" });
+    return execFileSync(PDFTOTEXT, ["-layout", `${FOTOS}/${arquivo}`, "-"], { encoding: "utf8" });
   };
 
   const s1 = await iniciar();
